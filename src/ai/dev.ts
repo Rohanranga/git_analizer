@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/generate-project-summary.ts';
+import '@/ai/flows/assess-complexity-level.ts';
+import '@/ai/flows/suggest-potential-improvements.ts';
+import '@/ai/flows/identify-tech-stack.ts';
