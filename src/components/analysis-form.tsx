@@ -96,7 +96,7 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
               name="repoContent"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Upload File</FormLabel>
+                  <FormLabel>Repository File Upload</FormLabel>
                   <FormControl>
                     <FileUpload
                       onFileRead={handleFileContent}
