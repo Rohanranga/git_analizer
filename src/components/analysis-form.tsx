@@ -5,15 +5,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { analyzeRepositoryAction, type AnalysisState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Sparkles } from 'lucide-react';
+import { FileUpload } from './file-upload';
+import { useState } from 'react';
 
 const formSchema = z.object({
-  repoContent: z.string().min(100, {
-    message: "Please paste at least 100 characters of your repository's code or a detailed description.",
+  repoName: z.string().optional(),
+  repoContent: z.string().min(1, {
+    message: "Please upload a file or paste content.",
   }).max(20000, {
     message: "Input is too long. Please provide a summary or a key file under 20,000 characters."
   }),
@@ -28,13 +31,20 @@ interface AnalysisFormProps {
 
 export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting }: AnalysisFormProps) {
   const { toast } = useToast();
+  const [fileName, setFileName] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      repoName: '',
       repoContent: '',
     },
   });
+
+  const handleFileContent = (content: string, name: string) => {
+    form.setValue('repoContent', content, { shouldValidate: true });
+    setFileName(name);
+  }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
@@ -62,7 +72,7 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
       <CardHeader>
         <CardTitle className="font-headline text-xl">Analyze Your Code</CardTitle>
         <CardDescription>
-          Paste a file, a snippet, or a description of your GitHub repository to get started.
+          Enter a repository name and upload a file to get started.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -70,16 +80,28 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
+              name="repoName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Repository Name (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., my-awesome-project" {...field} disabled={isSubmitting} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="repoContent"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Repository Code or Description</FormLabel>
+                  <FormLabel>Upload File</FormLabel>
                   <FormControl>
-                    <Textarea
-                      placeholder="e.g., paste contents of your main project file here..."
-                      className="min-h-[300px] font-code text-xs"
-                      {...field}
+                    <FileUpload
+                      onFileRead={handleFileContent}
                       disabled={isSubmitting}
+                      fileName={fileName}
                     />
                   </FormControl>
                   <FormMessage />
