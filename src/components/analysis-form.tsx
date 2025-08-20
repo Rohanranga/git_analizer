@@ -17,8 +17,8 @@ const formSchema = z.object({
   repoName: z.string().optional(),
   repoContent: z.string().min(1, {
     message: "Please upload a file or paste content.",
-  }).max(20000, {
-    message: "Input is too long. Please provide a summary or a key file under 20,000 characters."
+  }).max(2147483648, {
+    message: "Input is too long. Please provide a summary or a key file under 2GB."
   }),
 });
 

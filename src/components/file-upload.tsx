@@ -18,7 +18,7 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
   const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
     setError(null);
     if (rejectedFiles && rejectedFiles.length > 0) {
-        setError('File is too large (max 20KB) or invalid type.');
+        setError('File is too large (max 2GB) or invalid type.');
         return;
     }
     const file = acceptedFiles[0];
@@ -38,7 +38,7 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     multiple: false,
-    maxSize: 20000, // 20KB
+    maxSize: 2147483648, // 2GB
     noClick: !!fileName,
     noKeyboard: true,
     disabled: disabled,
@@ -84,7 +84,7 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
             <p className="mt-2 text-sm text-muted-foreground">
               {isDragActive ? 'Drop the file here ...' : 'Drag & drop a file here, or click to select'}
             </p>
-            <p className="text-xs text-muted-foreground mt-1">Max 20KB</p>
+            <p className="text-xs text-muted-foreground mt-1">Max 2GB</p>
         </div>
       )}
        {error && <p className="text-xs text-destructive mt-2">{error}</p>}
