@@ -7,6 +7,7 @@ import { suggestPotentialImprovements } from '@/ai/flows/suggest-potential-impro
 import { generateProjectSummary } from '@/ai/flows/generate-project-summary';
 import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
 import { explainCode } from '@/ai/flows/explain-code';
+import { getRepoContent } from '@/services/github';
 
 export interface AnalysisState {
   originalCode: string;
@@ -21,9 +22,22 @@ export interface AnalysisState {
   codeExplanation: string;
 }
 
-export async function analyzeRepositoryAction(repoContent: string): Promise<AnalysisState> {
+export async function analyzeRepositoryAction(repoContentOrUrl: string, inputType: 'file' | 'url'): Promise<AnalysisState> {
+  let repoContent: string;
+
+  if (inputType === 'url') {
+    try {
+      repoContent = await getRepoContent(repoContentOrUrl);
+    } catch (error: any) {
+      console.error('GitHub fetch error:', error);
+      throw new Error(`Failed to fetch repository from URL: ${error.message}. Please ensure it's a valid public repository URL.`);
+    }
+  } else {
+    repoContent = repoContentOrUrl;
+  }
+  
   if (!repoContent || repoContent.length < 100) {
-    throw new Error('Please provide at least 100 characters of code or description.');
+    throw new Error('Please provide a repository with at least 100 characters of code.');
   }
 
   try {

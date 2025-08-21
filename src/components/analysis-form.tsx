@@ -78,30 +78,16 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
     setError(null);
     setAnalysis(null);
 
-    const contentToAnalyze = values.inputType === 'file' ? values.repoContent : values.repoUrl;
+    const contentToAnalyze = values.inputType === 'file' ? values.repoContent! : values.repoUrl!;
 
     if (!contentToAnalyze) {
         setError("No content to analyze.");
         setIsLoading(false);
         return;
     }
-    
-    // The AI currently can't clone repos. We'll add this feature later.
-    // For now, we tell the user we can only analyze uploaded files.
-    if (values.inputType === 'url') {
-      const errorMessage = "Sorry, repository URL analysis is not yet implemented. Please upload a file instead.";
-       setError(errorMessage);
-       toast({
-         variant: "destructive",
-         title: "Feature Not Available",
-         description: errorMessage,
-       });
-       setIsLoading(false);
-       return;
-    }
 
     try {
-      const result = await analyzeRepositoryAction(contentToAnalyze);
+      const result = await analyzeRepositoryAction(contentToAnalyze, values.inputType);
       setAnalysis(result);
     } catch (e: any) {
       const errorMessage = e.message || "An unexpected error occurred.";
@@ -170,7 +156,7 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
                       <Input placeholder="e.g., https://github.com/firebase/studio" {...field} disabled={isSubmitting} />
                     </FormControl>
                     <FormDescription>
-                      URL analysis is not yet implemented. Please use file upload.
+                      Enter the URL of a public GitHub repository.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
