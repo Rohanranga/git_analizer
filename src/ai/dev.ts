@@ -6,3 +6,4 @@ import '@/ai/flows/assess-complexity-level.ts';
 import '@/ai/flows/suggest-potential-improvements.ts';
 import '@/ai/flows/identify-tech-stack.ts';
 import '@/ai/flows/generate-uml-diagram.ts';
+import '@/ai/flows/explain-code.ts';

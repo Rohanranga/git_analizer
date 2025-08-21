@@ -6,8 +6,10 @@ import { assessComplexityLevel } from '@/ai/flows/assess-complexity-level';
 import { suggestPotentialImprovements } from '@/ai/flows/suggest-potential-improvements';
 import { generateProjectSummary } from '@/ai/flows/generate-project-summary';
 import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
+import { explainCode } from '@/ai/flows/explain-code';
 
 export interface AnalysisState {
+  originalCode: string;
   projectSummary: string;
   techStack: string[];
   complexity: {
@@ -16,6 +18,7 @@ export interface AnalysisState {
   };
   improvements: string[];
   umlDiagram: string;
+  codeExplanation: string;
 }
 
 export async function analyzeRepositoryAction(repoContent: string): Promise<AnalysisState> {
@@ -24,10 +27,11 @@ export async function analyzeRepositoryAction(repoContent: string): Promise<Anal
   }
 
   try {
-    const [techStackResult, complexityResult, umlResult] = await Promise.all([
+    const [techStackResult, complexityResult, umlResult, explanationResult] = await Promise.all([
       identifyTechStack({ repoContent }),
       assessComplexityLevel({ repoContent }),
       generateUmlDiagram({ repoContent }),
+      explainCode({ repoContent }),
     ]);
 
     const tempSummary = `A software project. Key files seem to be: ${repoContent.substring(0, 200)}...`;
@@ -49,6 +53,7 @@ export async function analyzeRepositoryAction(repoContent: string): Promise<Anal
     const improvements = improvementsResult.potentialImprovements.split('\n').map(i => i.replace(/^- /, '').trim()).filter(Boolean);
 
     return {
+      originalCode: repoContent,
       projectSummary: summaryResult.projectSummary,
       techStack,
       complexity: {
@@ -57,6 +62,7 @@ export async function analyzeRepositoryAction(repoContent: string): Promise<Anal
       },
       improvements,
       umlDiagram: umlResult.umlDiagram,
+      codeExplanation: explanationResult.explanation,
     };
   } catch (error) {
     console.error(error);

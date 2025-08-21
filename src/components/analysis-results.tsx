@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle } from "lucide-react";
+import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode } from "lucide-react";
 import type { AnalysisState } from "@/app/actions";
 import { UmlDiagram } from "./uml-diagram";
 
@@ -12,6 +12,12 @@ interface AnalysisResultsProps {
   isLoading: boolean;
   error: string | null;
 }
+
+const CodeBlock = ({ children }: { children: React.ReactNode }) => (
+    <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-sm">
+        <code>{children}</code>
+    </pre>
+);
 
 export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsProps) {
   if (isLoading) {
@@ -57,6 +63,31 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
       </Card>
       
       {analysis.umlDiagram && <UmlDiagram diagram={analysis.umlDiagram} />}
+
+      <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+              <FileCode className="text-primary" />
+              Code Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="code">
+                <AccordionTrigger>View Uploaded Code</AccordionTrigger>
+                <AccordionContent>
+                  <CodeBlock>{analysis.originalCode}</CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="explanation">
+                <AccordionTrigger>Logic & Function Explanation</AccordionTrigger>
+                <AccordionContent>
+                  <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: analysis.codeExplanation.replace(/\n/g, '<br />') }} />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
@@ -137,6 +168,13 @@ function LoadingSkeleton() {
       <Card>
         <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
         <CardContent><Skeleton className="w-full h-[300px] rounded-md" /></CardContent>
+      </Card>
+       <Card>
+        <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+        </CardContent>
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
