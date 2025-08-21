@@ -12,9 +12,6 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateProjectSummaryInputSchema = z.object({
-  repoDescription: z
-    .string()
-    .describe('The description of the repository to be summarized.'),
   techStack: z.string().describe('The tech stack used in the repository.'),
   complexityLevel: z
     .string()
@@ -22,6 +19,7 @@ const GenerateProjectSummaryInputSchema = z.object({
   potentialImprovements: z
     .string()
     .describe('Potential improvements for the repository.'),
+  codeExplanation: z.string().describe('An explanation of what the code does.'),
 });
 export type GenerateProjectSummaryInput = z.infer<typeof GenerateProjectSummaryInputSchema>;
 
@@ -43,8 +41,9 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert in summarizing software projects.
 
   Based on the following information, generate a concise project summary.
+  Start with a high-level overview based on the code explanation, then incorporate the other details.
 
-  Repository Description: {{{repoDescription}}}
+  Code Explanation: {{{codeExplanation}}}
   Tech Stack: {{{techStack}}}
   Complexity Level: {{{complexityLevel}}}
   Potential Improvements: {{{potentialImprovements}}}

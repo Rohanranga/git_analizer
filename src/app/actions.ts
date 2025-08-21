@@ -50,22 +50,19 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       explainCode({ repoContent }),
     ]);
 
-    // Create a temporary summary based on file names for the next step.
-    const tempSummary = `A software project. Key files seem to be: ${repoContent.substring(0, 500)}...`;
-    
     // Step 2: Use initial results to inform improvement suggestions
     const improvementsResult = await suggestPotentialImprovements({
-      repoSummary: tempSummary,
+      repoSummary: explanationResult.explanation, // Use explanation as a summary
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
     });
     
     // Step 3: Generate the final summary using all previous information
     const summaryResult = await generateProjectSummary({
-      repoDescription: tempSummary,
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
       potentialImprovements: improvementsResult.potentialImprovements,
+      codeExplanation: explanationResult.explanation,
     });
 
     // Format results for the UI
