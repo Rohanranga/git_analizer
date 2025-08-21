@@ -87,49 +87,71 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   const allContents: { path: string; content: string }[] = [];
   const pathsToProcess: string[] = [''];
   const maxTotalSize = 5 * 1024 * 1024; // 5MB total size limit
+  const maxFileSize = 100 * 1024; // 100KB individual file limit
   let currentTotalSize = 0;
 
-  const ignoredDirs = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor'];
+  const ignoredDirs = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor', 'public', 'assets'];
   const ignoredFiles = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'];
+  const ignoredExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp', '.mp4', '.mov', '.pdf', '.zip', '.gz'];
 
   while (pathsToProcess.length > 0) {
     const currentPath = pathsToProcess.pop()!;
-    const contents = await fetchRepoPathContent(owner, repo, currentPath);
+    if (currentTotalSize > maxTotalSize) {
+      console.log('Reached maximum total file size limit. Halting further processing.');
+      break;
+    }
+
+    let contents;
+    try {
+        contents = await fetchRepoPathContent(owner, repo, currentPath);
+    } catch (error) {
+        console.error(`Failed to fetch content for path: ${currentPath}`, error);
+        continue; // Skip this path if it fails
+    }
+    
 
     for (const item of contents) {
-      if (ignoredDirs.some(dir => item.path.includes(dir)) || ignoredFiles.includes(item.name)) {
+      if (ignoredDirs.some(dir => item.path.includes(`/${dir}/`)) || ignoredFiles.includes(item.name) || ignoredExtensions.some(ext => item.name.endsWith(ext))) {
         continue;
       }
       if (item.type === 'dir') {
         pathsToProcess.push(item.path);
-      } else if (item.type === 'file' && item.size > 0 && item.size < 100000) { // Ignore empty or very large files (100KB limit)
+      } else if (item.type === 'file' && item.size > 0) {
+        if (item.size > maxFileSize) {
+          console.log(`Skipping large file: ${item.path} (${item.size} bytes)`);
+          continue;
+        }
+
         if(currentTotalSize + item.size > maxTotalSize) {
           console.log('Reached maximum total file size limit. Skipping remaining files.');
           break;
         }
 
-        // The content is Base64 encoded if the file is under 1MB, let's fetch it if not present
-        if (item.content) {
-          const fileContent = Buffer.from(item.content, 'base64').toString('utf-8');
-          allContents.push({ path: item.path, content: fileContent });
-          currentTotalSize += item.size;
-        } else if (item.download_url) {
-          // If content is not included (e.g., for larger files), fetch it from download_url
-          try {
-              const fileResponse = await fetch(item.download_url);
-              if (fileResponse.ok) {
-                  const fileContent = await fileResponse.text();
-                  allContents.push({ path: item.path, content: fileContent });
-                  currentTotalSize += item.size;
-              }
-          } catch (e) {
-              // Ignore files that fail to download
-              console.error(`Failed to download ${item.path}`, e);
-          }
+        try {
+            // The content is Base64 encoded if the file is under 1MB, otherwise we need download_url
+            if (item.content) {
+              const fileContent = Buffer.from(item.content, 'base64').toString('utf-8');
+              allContents.push({ path: item.path, content: fileContent });
+              currentTotalSize += item.size;
+            } else if (item.download_url) {
+                const fileResponse = await fetch(item.download_url);
+                if (fileResponse.ok) {
+                    const fileContent = await fileResponse.text();
+                    allContents.push({ path: item.path, content: fileContent });
+                    currentTotalSize += Buffer.byteLength(fileContent, 'utf-8');
+                } else {
+                   console.warn(`Failed to download file: ${item.path} (status: ${fileResponse.status})`);
+                }
+            }
+        } catch (e) {
+            console.error(`Error processing file ${item.path}:`, e);
         }
       }
     }
-     if (currentTotalSize > maxTotalSize) break;
+  }
+
+  if (allContents.length === 0) {
+    throw new Error('Could not retrieve any valid code files from the repository. It might be empty, consist of ignored file types, or there was an issue fetching the content.');
   }
 
   // Combine all file contents into a single string, separated by file paths.
