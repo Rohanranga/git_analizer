@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle } from "lucide-react";
 import type { AnalysisState } from "@/app/actions";
+import { UmlDiagram } from "./uml-diagram";
 
 interface AnalysisResultsProps {
   analysis: AnalysisState | null;
@@ -54,6 +55,8 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           <p className="text-foreground/90 leading-relaxed">{analysis.projectSummary}</p>
         </CardContent>
       </Card>
+      
+      {analysis.umlDiagram && <UmlDiagram diagram={analysis.umlDiagram} />}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
@@ -130,6 +133,10 @@ function LoadingSkeleton() {
           <Skeleton className="h-4 w-full rounded-md" />
           <Skeleton className="h-4 w-3/4 rounded-md" />
         </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+        <CardContent><Skeleton className="w-full h-[300px] rounded-md" /></CardContent>
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>

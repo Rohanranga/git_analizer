@@ -5,6 +5,7 @@ import { identifyTechStack } from '@/ai/flows/identify-tech-stack';
 import { assessComplexityLevel } from '@/ai/flows/assess-complexity-level';
 import { suggestPotentialImprovements } from '@/ai/flows/suggest-potential-improvements';
 import { generateProjectSummary } from '@/ai/flows/generate-project-summary';
+import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
 
 export interface AnalysisState {
   projectSummary: string;
@@ -14,6 +15,7 @@ export interface AnalysisState {
     justification: string;
   };
   improvements: string[];
+  umlDiagram: string;
 }
 
 export async function analyzeRepositoryAction(repoContent: string): Promise<AnalysisState> {
@@ -22,9 +24,10 @@ export async function analyzeRepositoryAction(repoContent: string): Promise<Anal
   }
 
   try {
-    const [techStackResult, complexityResult] = await Promise.all([
+    const [techStackResult, complexityResult, umlResult] = await Promise.all([
       identifyTechStack({ repoContent }),
       assessComplexityLevel({ repoContent }),
+      generateUmlDiagram({ repoContent }),
     ]);
 
     const tempSummary = `A software project. Key files seem to be: ${repoContent.substring(0, 200)}...`;
@@ -53,6 +56,7 @@ export async function analyzeRepositoryAction(repoContent: string): Promise<Anal
         justification: complexityResult.justification,
       },
       improvements,
+      umlDiagram: umlResult.umlDiagram,
     };
   } catch (error) {
     console.error(error);
