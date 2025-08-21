@@ -56,7 +56,7 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
     headers['Authorization'] = `Bearer ${GITHUB_TOKEN}`;
   }
 
-  const response = await fetch(url, { headers });
+  const response = await fetch(url, { headers, cache: 'no-store' });
 
   if (!response.ok) {
     if (response.status === 404) {
@@ -132,6 +132,7 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
         }
 
         try {
+            // Prefer fetching content directly if available
             if (item.content) {
               const fileContent = Buffer.from(item.content, 'base64').toString('utf-8');
               allContents.push({ path: item.path, content: fileContent });

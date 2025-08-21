@@ -25,23 +25,24 @@ export interface AnalysisState {
 export async function analyzeRepositoryAction(repoContentOrUrl: string, inputType: 'file' | 'url'): Promise<AnalysisState> {
   let repoContent: string;
 
-  if (inputType === 'url') {
-    try {
+  try {
+    if (inputType === 'url') {
       repoContent = await getRepoContent(repoContentOrUrl);
-    } catch (error: any) {
-      console.error('GitHub fetch error:', error);
-      // Pass the specific error message from the service to the client
-      throw new Error(error.message || "Failed to fetch repository from URL. Please ensure it's a valid public repository URL.");
+    } else {
+      repoContent = repoContentOrUrl;
     }
-  } else {
-    repoContent = repoContentOrUrl;
+    
+    if (!repoContent || repoContent.length < 100) {
+      throw new Error('Please provide a repository with at least 100 characters of code, or the provided repository may be empty or unsupported.');
+    }
+  } catch (error: any) {
+    console.error('Content fetch error:', error);
+    // Re-throw the specific error message from the service to the client
+    throw new Error(error.message || "Failed to fetch content. Please check the URL or file.");
   }
   
-  if (!repoContent || repoContent.length < 100) {
-    throw new Error('Please provide a repository with at least 100 characters of code, or the provided repository may be empty or unsupported.');
-  }
-
   try {
+    // Step 1: Run initial, independent analyses
     const [techStackResult, complexityResult, umlResult, explanationResult] = await Promise.all([
       identifyTechStack({ repoContent }),
       assessComplexityLevel({ repoContent }),
@@ -49,14 +50,17 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       explainCode({ repoContent }),
     ]);
 
-    const tempSummary = `A software project. Key files seem to be: ${repoContent.substring(0, 200)}...`;
-
+    // Create a temporary summary based on file names for the next step.
+    const tempSummary = `A software project. Key files seem to be: ${repoContent.substring(0, 500)}...`;
+    
+    // Step 2: Use initial results to inform improvement suggestions
     const improvementsResult = await suggestPotentialImprovements({
       repoSummary: tempSummary,
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
     });
-
+    
+    // Step 3: Generate the final summary using all previous information
     const summaryResult = await generateProjectSummary({
       repoDescription: tempSummary,
       techStack: techStackResult.techStack,
@@ -64,6 +68,7 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       potentialImprovements: improvementsResult.potentialImprovements,
     });
 
+    // Format results for the UI
     const techStack = techStackResult.techStack.split(/, |,/g).map(t => t.trim()).filter(Boolean);
     const improvements = improvementsResult.potentialImprovements.split('\n').map(i => i.replace(/^- /, '').trim()).filter(Boolean);
 
@@ -79,8 +84,8 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       umlDiagram: umlResult.umlDiagram,
       codeExplanation: explanationResult.explanation,
     };
-  } catch (error) {
-    console.error(error);
-    throw new Error('Failed to analyze repository. The AI model may be overloaded or the repository content might be too large. Please try again later.');
+  } catch (error: any) {
+    console.error('AI Analysis Error:', error);
+    throw new Error('Failed to analyze the repository. The AI model may be overloaded or the content might be too complex. Please try again later.');
   }
 }
