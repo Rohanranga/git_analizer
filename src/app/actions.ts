@@ -9,6 +9,12 @@ import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
 import { explainCode } from '@/ai/flows/explain-code';
 import { getRepoContent } from '@/services/github';
 
+export interface ImprovementSuggestion {
+  title: string;
+  explanation: string;
+  suggestedCode: string;
+}
+
 export interface AnalysisState {
   originalCode: string;
   projectSummary: string;
@@ -17,7 +23,7 @@ export interface AnalysisState {
     level: string;
     justification: string;
   };
-  improvements: string[];
+  improvements: ImprovementSuggestion[];
   umlDiagram: string;
   codeExplanation: string;
 }
@@ -52,7 +58,7 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
 
     // Step 2: Use initial results to inform improvement suggestions
     const improvementsResult = await suggestPotentialImprovements({
-      repoSummary: explanationResult.explanation, // Use explanation as a summary
+      repoContent,
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
     });
@@ -61,13 +67,12 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
     const summaryResult = await generateProjectSummary({
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
-      potentialImprovements: improvementsResult.potentialImprovements,
+      potentialImprovements: improvementsResult.improvements.map(i => i.title).join(', '),
       codeExplanation: explanationResult.explanation,
     });
 
     // Format results for the UI
     const techStack = techStackResult.techStack.split(/, |,/g).map(t => t.trim()).filter(Boolean);
-    const improvements = improvementsResult.potentialImprovements.split('\n').map(i => i.replace(/^- /, '').trim()).filter(Boolean);
 
     return {
       originalCode: repoContent,
@@ -77,7 +82,7 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
         level: complexityResult.complexityLevel,
         justification: complexityResult.justification,
       },
-      improvements,
+      improvements: improvementsResult.improvements,
       umlDiagram: umlResult.umlDiagram,
       codeExplanation: explanationResult.explanation,
     };

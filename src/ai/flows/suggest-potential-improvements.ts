@@ -12,9 +12,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const SuggestPotentialImprovementsInputSchema = z.object({
-  repoSummary: z
-    .string()
-    .describe('A summary of the repository, including its purpose and functionality.'),
+  repoContent: z.string().describe('The full content of the repository.'),
   techStack: z.string().describe('The tech stack used in the repository.'),
   complexityLevel: z.string().describe('The complexity level of the repository.'),
 });
@@ -22,11 +20,16 @@ export type SuggestPotentialImprovementsInput = z.infer<
   typeof SuggestPotentialImprovementsInputSchema
 >;
 
-const SuggestPotentialImprovementsOutputSchema = z.object({
-  potentialImprovements: z
-    .string()
-    .describe('A list of potential improvements for the repository.'),
+const ImprovementSuggestionSchema = z.object({
+    title: z.string().describe('A short, descriptive title for the improvement suggestion.'),
+    explanation: z.string().describe('A detailed explanation of why this improvement is needed and what it does. Use markdown for formatting.'),
+    suggestedCode: z.string().describe('A block of code showing the suggested implementation. Use markdown for code blocks.'),
 });
+
+const SuggestPotentialImprovementsOutputSchema = z.object({
+  improvements: z.array(ImprovementSuggestionSchema).describe('A list of potential improvements for the repository, including code suggestions and explanations.'),
+});
+
 export type SuggestPotentialImprovementsOutput = z.infer<
   typeof SuggestPotentialImprovementsOutputSchema
 >;
@@ -43,14 +46,18 @@ const prompt = ai.definePrompt({
   output: {schema: SuggestPotentialImprovementsOutputSchema},
   prompt: `You are an expert software engineer specializing in identifying potential improvements for software repositories.
 
-  Based on the following repository summary, tech stack, and complexity level, suggest a list of potential improvements for the repository.
-  Focus on high-level architectural suggestions, code readability, and logic improvements. Do not suggest purely stylistic or syntactical changes, such as adding or removing brackets or braces.
+  Based on the provided repository content, tech stack, and complexity level, provide a list of actionable improvement suggestions.
+  For each suggestion, include a clear title, a detailed explanation of the improvement, and a concrete code snippet demonstrating the change.
+  Focus on high-level architectural suggestions, code readability, performance, and security. Do not suggest purely stylistic or syntactical changes, such as adding or removing brackets or braces.
 
-  Repository Summary: {{{repoSummary}}}
   Tech Stack: {{{techStack}}}
   Complexity Level: {{{complexityLevel}}}
 
-  Potential Improvements:`,
+  Repository Content:
+  \`\`\`
+  {{{repoContent}}}
+  \`\`\`
+  `,
 });
 
 const suggestPotentialImprovementsFlow = ai.defineFlow(

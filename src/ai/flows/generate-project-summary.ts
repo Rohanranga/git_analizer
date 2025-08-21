@@ -47,8 +47,7 @@ const prompt = ai.definePrompt({
   Tech Stack: {{{techStack}}}
   Complexity Level: {{{complexityLevel}}}
   Potential Improvements: {{{potentialImprovements}}}
-
-  Project Summary:`, // Provide clear and concise reports for easy understanding.
+  `, 
 });
 
 const generateProjectSummaryFlow = ai.defineFlow(

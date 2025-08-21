@@ -19,6 +19,11 @@ const CodeBlock = ({ children }: { children: React.ReactNode }) => (
     </pre>
 );
 
+const MarkdownBlock = ({ content }: { content: string }) => (
+    <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: content.replace(/```(\w+)?\n/g, '<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm"><code>').replace(/```/g, '</code></pre>').replace(/\n/g, '<br />') }} />
+);
+
+
 export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsProps) {
   if (isLoading) {
     return <LoadingSkeleton />;
@@ -82,7 +87,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
               <AccordionItem value="explanation">
                 <AccordionTrigger>Logic & Function Explanation</AccordionTrigger>
                 <AccordionContent>
-                  <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: analysis.codeExplanation.replace(/\n/g, '<br />') }} />
+                  <MarkdownBlock content={analysis.codeExplanation} />
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -139,9 +144,12 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           <Accordion type="single" collapsible className="w-full">
             {analysis.improvements.map((improvement, index) => (
               <AccordionItem value={`item-${index}`} key={index}>
-                <AccordionTrigger>Improvement Suggestion #{index + 1}</AccordionTrigger>
+                <AccordionTrigger>{improvement.title}</AccordionTrigger>
                 <AccordionContent>
-                  {improvement}
+                  <div className="space-y-4">
+                    <MarkdownBlock content={improvement.explanation} />
+                    <MarkdownBlock content={improvement.suggestedCode} />
+                  </div>
                 </AccordionContent>
               </AccordionItem>
             ))}
