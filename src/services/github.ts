@@ -86,7 +86,7 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
 async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   const allContents: { path: string; content: string }[] = [];
   const pathsToProcess: string[] = [''];
-  const maxTotalSize = 5 * 1024 * 1024; // 5MB total size limit
+  const maxTotalSize = 2 * 1024 * 1024; // 2MB total size limit
   const maxFileSize = 100 * 1024; // 100KB individual file limit
   let currentTotalSize = 0;
 
