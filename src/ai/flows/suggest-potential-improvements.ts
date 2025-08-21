@@ -44,6 +44,7 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert software engineer specializing in identifying potential improvements for software repositories.
 
   Based on the following repository summary, tech stack, and complexity level, suggest a list of potential improvements for the repository.
+  Focus on high-level architectural suggestions, code readability, and logic improvements. Do not suggest purely stylistic or syntactical changes, such as adding or removing brackets or braces.
 
   Repository Summary: {{{repoSummary}}}
   Tech Stack: {{{techStack}}}
