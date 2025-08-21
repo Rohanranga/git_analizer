@@ -30,7 +30,8 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       repoContent = await getRepoContent(repoContentOrUrl);
     } catch (error: any) {
       console.error('GitHub fetch error:', error);
-      throw new Error(`Failed to fetch repository from URL: ${error.message}. Please ensure it's a valid public repository URL and that your GitHub token (if provided) is correct.`);
+      // Pass the specific error message from the service to the client
+      throw new Error(error.message || "Failed to fetch repository from URL. Please ensure it's a valid public repository URL.");
     }
   } else {
     repoContent = repoContentOrUrl;

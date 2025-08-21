@@ -60,7 +60,7 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
 
   if (!response.ok) {
     if (response.status === 404) {
-      throw new Error(`Repository or path not found: ${owner}/${repo}/${path}`);
+      throw new Error(`Repository or path not found: ${owner}/${repo}/${path}. Please check if the URL is correct and the repository is public.`);
     }
     if (response.status === 403) {
       const rateLimitReset = response.headers.get('x-ratelimit-reset');
@@ -90,9 +90,9 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   const maxFileSize = 100 * 1024; // 100KB individual file limit
   let currentTotalSize = 0;
 
-  const ignoredDirs = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor', 'public', 'assets'];
+  const ignoredDirs = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor', 'public', 'assets', '__pycache__'];
   const ignoredFiles = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'];
-  const ignoredExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp', '.mp4', '.mov', '.pdf', '.zip', '.gz'];
+  const ignoredExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp', '.mp4', '.mov', '.pdf', '.zip', '.gz', '.DS_Store'];
 
   while (pathsToProcess.length > 0) {
     const currentPath = pathsToProcess.pop()!;
@@ -104,16 +104,20 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
     let contents;
     try {
         contents = await fetchRepoPathContent(owner, repo, currentPath);
-    } catch (error) {
-        console.error(`Failed to fetch content for path: ${currentPath}`, error);
-        continue; // Skip this path if it fails
+    } catch (error: any) {
+        console.warn(`Could not fetch content for path: ${currentPath}. Skipping.`, error.message);
+        continue;
     }
-    
 
     for (const item of contents) {
-      if (ignoredDirs.some(dir => item.path.includes(`/${dir}/`)) || ignoredFiles.includes(item.name) || ignoredExtensions.some(ext => item.name.endsWith(ext))) {
+      const isIgnored = ignoredDirs.some(dir => item.path.includes(`/${dir}/`) || item.path.startsWith(dir)) ||
+                        ignoredFiles.includes(item.name) ||
+                        ignoredExtensions.some(ext => item.name.endsWith(ext));
+
+      if (isIgnored) {
         continue;
       }
+
       if (item.type === 'dir') {
         pathsToProcess.push(item.path);
       } else if (item.type === 'file' && item.size > 0) {
@@ -128,7 +132,6 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
         }
 
         try {
-            // The content is Base64 encoded if the file is under 1MB, otherwise we need download_url
             if (item.content) {
               const fileContent = Buffer.from(item.content, 'base64').toString('utf-8');
               allContents.push({ path: item.path, content: fileContent });
@@ -143,15 +146,15 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
                    console.warn(`Failed to download file: ${item.path} (status: ${fileResponse.status})`);
                 }
             }
-        } catch (e) {
-            console.error(`Error processing file ${item.path}:`, e);
+        } catch (e: any) {
+            console.error(`Error processing file ${item.path}:`, e.message);
         }
       }
     }
   }
 
   if (allContents.length === 0) {
-    throw new Error('Could not retrieve any valid code files from the repository. It might be empty, consist of ignored file types, or there was an issue fetching the content.');
+    throw new Error('Could not retrieve any valid code files from the repository. It might be empty, private, or consist of only ignored file types (e.g., images, packages).');
   }
 
   // Combine all file contents into a single string, separated by file paths.
@@ -168,7 +171,7 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
 export async function getRepoContent(repoUrl: string): Promise<string> {
   const repoInfo = parseGitHubUrl(repoUrl);
   if (!repoInfo) {
-    throw new Error('Invalid GitHub repository URL.');
+    throw new Error('Invalid GitHub repository URL. Please use a format like https://github.com/owner/repo');
   }
 
   const { owner, repo } = repoInfo;
