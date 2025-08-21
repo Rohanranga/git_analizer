@@ -13,6 +13,7 @@ interface RepoContent {
   content?: string; // Base64 encoded content for files
   sha: string;
   url: string;
+  size: number;
 }
 
 /**
@@ -48,6 +49,7 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
   const url = `${GITHUB_API_BASE_URL}/repos/${owner}/${repo}/contents/${path}`;
   const headers: HeadersInit = {
     'Accept': 'application/vnd.github.v3+json',
+    'X-GitHub-Api-Version': '2022-11-28',
   };
 
   if (GITHUB_TOKEN) {
@@ -63,7 +65,10 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
     if (response.status === 403) {
       const rateLimitReset = response.headers.get('x-ratelimit-reset');
       const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset, 10) * 1000).toLocaleTimeString() : 'unknown';
-      throw new Error(`GitHub API rate limit exceeded. Resets at ${resetTime}. Please add a GITHUB_TOKEN to your .env file.`);
+      const message = GITHUB_TOKEN
+        ? `GitHub API rate limit exceeded. Your token may be invalid or out of requests. Resets at ${resetTime}.`
+        : `GitHub API rate limit exceeded. Please add a GITHUB_TOKEN to your .env file to increase the limit. Resets at ${resetTime}.`;
+      throw new Error(message);
     }
     throw new Error(`Failed to fetch repository content: ${response.statusText}`);
   }
@@ -81,36 +86,50 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
 async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   const allContents: { path: string; content: string }[] = [];
   const pathsToProcess: string[] = [''];
+  const maxTotalSize = 5 * 1024 * 1024; // 5MB total size limit
+  let currentTotalSize = 0;
+
+  const ignoredDirs = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor'];
+  const ignoredFiles = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'];
 
   while (pathsToProcess.length > 0) {
     const currentPath = pathsToProcess.pop()!;
     const contents = await fetchRepoPathContent(owner, repo, currentPath);
 
     for (const item of contents) {
-      // Ignore gigantic files and directories that are unlikely to be source code.
-      if (item.name.includes('node_modules') || item.name.includes('.next') || item.name.includes('dist')) {
+      if (ignoredDirs.some(dir => item.path.includes(dir)) || ignoredFiles.includes(item.name)) {
         continue;
       }
       if (item.type === 'dir') {
         pathsToProcess.push(item.path);
-      } else if (item.type === 'file' && item.content) {
-        // The content is Base64 encoded, so we need to decode it.
-        const fileContent = Buffer.from(item.content, 'base64').toString('utf-8');
-        allContents.push({ path: item.path, content: fileContent });
-      } else if (item.type === 'file' && item.download_url) {
-        // If content is not included (e.g., for large files), fetch it from download_url
-        try {
-            const fileResponse = await fetch(item.download_url);
-            if (fileResponse.ok) {
-                const fileContent = await fileResponse.text();
-                allContents.push({ path: item.path, content: fileContent });
-            }
-        } catch (e) {
-            // Ignore files that fail to download
-            console.error(`Failed to download ${item.path}`, e);
+      } else if (item.type === 'file' && item.size > 0 && item.size < 100000) { // Ignore empty or very large files (100KB limit)
+        if(currentTotalSize + item.size > maxTotalSize) {
+          console.log('Reached maximum total file size limit. Skipping remaining files.');
+          break;
+        }
+
+        // The content is Base64 encoded if the file is under 1MB, let's fetch it if not present
+        if (item.content) {
+          const fileContent = Buffer.from(item.content, 'base64').toString('utf-8');
+          allContents.push({ path: item.path, content: fileContent });
+          currentTotalSize += item.size;
+        } else if (item.download_url) {
+          // If content is not included (e.g., for larger files), fetch it from download_url
+          try {
+              const fileResponse = await fetch(item.download_url);
+              if (fileResponse.ok) {
+                  const fileContent = await fileResponse.text();
+                  allContents.push({ path: item.path, content: fileContent });
+                  currentTotalSize += item.size;
+              }
+          } catch (e) {
+              // Ignore files that fail to download
+              console.error(`Failed to download ${item.path}`, e);
+          }
         }
       }
     }
+     if (currentTotalSize > maxTotalSize) break;
   }
 
   // Combine all file contents into a single string, separated by file paths.

@@ -30,14 +30,14 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       repoContent = await getRepoContent(repoContentOrUrl);
     } catch (error: any) {
       console.error('GitHub fetch error:', error);
-      throw new Error(`Failed to fetch repository from URL: ${error.message}. Please ensure it's a valid public repository URL.`);
+      throw new Error(`Failed to fetch repository from URL: ${error.message}. Please ensure it's a valid public repository URL and that your GitHub token (if provided) is correct.`);
     }
   } else {
     repoContent = repoContentOrUrl;
   }
   
   if (!repoContent || repoContent.length < 100) {
-    throw new Error('Please provide a repository with at least 100 characters of code.');
+    throw new Error('Please provide a repository with at least 100 characters of code, or the provided repository may be empty or unsupported.');
   }
 
   try {
@@ -80,6 +80,6 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
     };
   } catch (error) {
     console.error(error);
-    throw new Error('Failed to analyze repository. The AI model may be overloaded. Please try again later.');
+    throw new Error('Failed to analyze repository. The AI model may be overloaded or the repository content might be too large. Please try again later.');
   }
 }
