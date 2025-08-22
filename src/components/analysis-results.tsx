@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode } from "lucide-react";
+import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode, BotMessageSquare } from "lucide-react";
 import type { AnalysisState } from "@/app/actions";
 import { UmlDiagram } from "./uml-diagram";
 import { Progress } from "./ui/progress";
@@ -45,7 +45,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
     return (
       <Card className="flex flex-col items-center justify-center h-full min-h-[500px] text-center p-8 border-dashed bg-muted/50">
         <div className="flex flex-col items-center justify-center">
-            <Bot className="h-16 w-16 text-muted-foreground mb-4" />
+            <BotMessageSquare className="h-16 w-16 text-primary mb-4 animate-pulse" />
             <h3 className="text-xl font-semibold font-headline text-muted-foreground">Awaiting Analysis</h3>
             <p className="text-muted-foreground mt-2 max-w-sm">
             Your code insights will appear here once the analysis is complete.
