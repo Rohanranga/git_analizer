@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode, BotMessageSquare } from "lucide-react";
+import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode, BotMessageSquare, Share2 } from "lucide-react";
 import type { AnalysisState } from "@/app/actions";
 import { UmlDiagram } from "./uml-diagram";
 import { Progress } from "./ui/progress";
@@ -202,7 +202,7 @@ function LoadingSkeleton() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-headline text-2xl">
-            <BrainCircuit className="text-primary animate-pulse" />
+            <BotMessageSquare className="text-primary animate-pulse" />
             Analyzing...
           </CardTitle>
         </CardHeader>
