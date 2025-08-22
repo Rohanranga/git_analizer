@@ -22,10 +22,20 @@ const CodeBlock = ({ children }: { children: React.ReactNode }) => (
     </pre>
 );
 
-const MarkdownBlock = ({ content }: { content: string }) => (
-    <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: content.replace(/```(\w+)?\n/g, '<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm"><code>').replace(/```/g, '</code></pre>').replace(/\n/g, '<br />') }} />
-);
+const MarkdownBlock = ({ content }: { content: string }) => {
+    const htmlContent = content
+      .replace(/```(\w+)?\n([\s\S]*?)\n```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
+      .split('\n')
+      .map(line => line.trim() === '' ? '<br/>' : line)
+      .join('\n')
+      .replace(/<br\/>\n/g, '<br/>')
+      .replace(/^(?!<pre>)(.*)$/gm, '<p>$1</p>')
+      .replace(/<p>([\s\S]*)<\/p>/g, (match) => match.replace(/<br\/><br\/>/g, '</p><p>'))
+      .replace(/<p><pre/g, '<pre')
+      .replace(/<\/pre><\/p>/g, '</pre>');
 
+    return <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
+};
 
 export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsProps) {
   if (isLoading) {
