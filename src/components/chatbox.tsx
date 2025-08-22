@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Bot, Loader2, Send, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -29,17 +29,27 @@ const formSchema = z.object({
 
 const MarkdownBlock = ({ content }: { content: string }) => {
     const htmlContent = content
-      .replace(/```(\w+)?\n([\s\S]*?)\n```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
-      .split('\n')
-      .map(line => line.trim() === '' ? '<br/>' : line)
-      .join('\n')
-      .replace(/<br\/>\n/g, '<br/>')
-      .replace(/^(?!<pre>)(.*)$/gm, '<p>$1</p>')
-      .replace(/<p>([\s\S]*)<\/p>/g, (match) => match.replace(/<br\/><br\/>/g, '</p><p>'))
-      .replace(/<p><pre/g, '<pre')
-      .replace(/<\/pre><\/p>/g, '</pre>');
+      .replace(/```(\w+)?\n([\s\S]*?)\n```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm font-code"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1 py-0.5 rounded text-sm">$1</code>')
+      .split('\n').map(line => line.trim()).filter(line => line.length > 0)
+      .map(line => {
+        if (line.startsWith('- ')) {
+            return `<ul><li>${line.substring(2)}</li></ul>`;
+        }
+        if (line.match(/^\d+\.\s/)) {
+            return `<ol><li>${line.replace(/^\d+\.\s/, '')}</li></ol>`;
+        }
+        if (line.startsWith('<pre') || line.startsWith('</pre')) {
+          return line;
+        }
+        return `<p>${line}</p>`;
+      }).join('')
+      .replace(/<\/ul><ul>/g, '')
+      .replace(/<\/ol><ol>/g, '');
 
-    return <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
+    return <div className="prose prose-sm dark:prose-invert max-w-none space-y-4" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
 };
 
 export function Chatbox({ repoContent }: ChatboxProps) {
