@@ -60,6 +60,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+            <BotMessageSquare className="text-primary animate-pulse" />
             <BrainCircuit className="text-primary" />
             Project Summary
           </CardTitle>
