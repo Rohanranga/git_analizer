@@ -48,22 +48,18 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
   }
   
   try {
-    // Step 1: Run initial, independent analyses
-    const [techStackResult, complexityResult, umlResult, explanationResult] = await Promise.all([
-      identifyTechStack({ repoContent }),
-      assessComplexityLevel({ repoContent }),
-      generateUmlDiagram({ repoContent }),
-      explainCode({ repoContent }),
-    ]);
+    // Run analysis steps sequentially to avoid overloading the model
+    const techStackResult = await identifyTechStack({ repoContent });
+    const complexityResult = await assessComplexityLevel({ repoContent });
+    const umlResult = await generateUmlDiagram({ repoContent });
+    const explanationResult = await explainCode({ repoContent });
 
-    // Step 2: Use initial results to inform improvement suggestions
     const improvementsResult = await suggestPotentialImprovements({
       repoContent,
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
     });
     
-    // Step 3: Generate the final summary using all previous information
     const summaryResult = await generateProjectSummary({
       techStack: techStackResult.techStack,
       complexityLevel: complexityResult.complexityLevel,
