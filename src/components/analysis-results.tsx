@@ -8,6 +8,7 @@ import type { AnalysisState } from "@/app/actions";
 import { UmlDiagram } from "./uml-diagram";
 import { Progress } from "./ui/progress";
 import { useEffect, useState } from "react";
+import { Chatbox } from "./chatbox";
 
 interface AnalysisResultsProps {
   analysis: AnalysisState | null;
@@ -159,6 +160,9 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           </Accordion>
         </CardContent>
       </Card>
+
+      <Chatbox repoContent={analysis.originalCode} />
+
     </div>
   );
 }

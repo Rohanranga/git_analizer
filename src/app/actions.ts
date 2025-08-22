@@ -7,6 +7,7 @@ import { suggestPotentialImprovements } from '@/ai/flows/suggest-potential-impro
 import { generateProjectSummary } from '@/ai/flows/generate-project-summary';
 import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
 import { explainCode } from '@/ai/flows/explain-code';
+import { chatWithCode, ChatWithCodeOutput } from '@/ai/flows/chat-with-code';
 import { getRepoContent } from '@/services/github';
 
 export interface ImprovementSuggestion {
@@ -86,4 +87,14 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
     console.error('AI Analysis Error:', error);
     throw new Error('Failed to analyze the repository. The AI model may be overloaded or the content might be too complex. Please try again later.');
   }
+}
+
+export async function chatWithCodeAction(repoContent: string, question: string): Promise<ChatWithCodeOutput> {
+    try {
+        const result = await chatWithCode({ repoContent, question });
+        return result;
+    } catch (error: any) {
+        console.error('Chat Error:', error);
+        throw new Error('Failed to get a response from the chat assistant. Please try again.');
+    }
 }
