@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
-import { Project, Share2 } from 'lucide-react';
+import { Share2, Download, Expand } from 'lucide-react';
+import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 
 mermaid.initialize({
   startOnLoad: false,
@@ -36,7 +38,8 @@ export function UmlDiagram({ diagram }: UmlDiagramProps) {
       setError(null);
       setSvg(null);
       mermaid
-        .render('mermaid-graph', diagram)
+        .render('mermaid-graph', `%%{init: {'securityLevel': 'loose'}}%%
+${diagram}`)
         .then(({ svg }) => {
           if(isMounted) {
             setSvg(svg);
@@ -55,20 +58,66 @@ export function UmlDiagram({ diagram }: UmlDiagramProps) {
     }
   }, [diagram]);
 
+  const handleDownload = () => {
+    if (!svg) return;
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'uml-diagram.svg';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const renderDiagram = (isFullScreen: boolean = false) => {
+    if (error) {
+      return <p className="text-destructive text-sm">{error}</p>;
+    }
+    if (!svg) {
+      return <Skeleton className="w-full h-full min-h-[300px]" />;
+    }
+    return (
+      <div 
+        className={isFullScreen ? 'w-full h-full flex items-center justify-center' : ''}
+        dangerouslySetInnerHTML={{ __html: svg }} 
+      />
+    );
+  };
+
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2 font-headline text-2xl">
           <Share2 className="text-primary" />
           Code Architecture (UML)
         </CardTitle>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleDownload} disabled={!svg || !!error}>
+            <Download />
+            Download SVG
+          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" disabled={!svg || !!error}>
+                <Expand />
+                Full View
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
+              <DialogHeader>
+                <DialogTitle>UML Diagram</DialogTitle>
+              </DialogHeader>
+              <div className="flex-grow overflow-auto">
+                {renderDiagram(true)}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
       </CardHeader>
       <CardContent className="flex items-center justify-center min-h-[300px] bg-card overflow-auto">
-        {error && <p className="text-destructive text-sm">{error}</p>}
-        {!svg && !error && <Skeleton className="w-full h-[300px]" />}
-        {svg && !error && (
-            <div dangerouslySetInnerHTML={{ __html: svg }} />
-        )}
+        {renderDiagram()}
       </CardContent>
     </Card>
   );
