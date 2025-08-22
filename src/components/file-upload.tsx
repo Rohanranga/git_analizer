@@ -18,7 +18,7 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
   const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
     setError(null);
     if (rejectedFiles && rejectedFiles.length > 0) {
-        setError('File is too large (max 2GB) or invalid type.');
+        setError('File is too large (max 200MB) or invalid type.');
         return;
     }
     const file = acceptedFiles[0];
@@ -35,10 +35,10 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
     }
   }, [onFileRead]);
 
-  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     multiple: false,
-    maxSize: 2147483648, // 2GB
+    maxSize: 200 * 1024 * 1024, // 200MB
     noClick: !!fileName,
     noKeyboard: true,
     disabled: disabled,
@@ -79,12 +79,12 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
             </Button>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center" onClick={!fileName ? open : undefined}>
+        <div className="flex flex-col items-center justify-center">
             <UploadCloud className="h-10 w-10 text-muted-foreground" />
             <p className="mt-2 text-sm text-muted-foreground">
               {isDragActive ? 'Drop the file here ...' : 'Drag & drop a file here, or click to select'}
             </p>
-            <p className="text-xs text-muted-foreground mt-1">Max 2GB</p>
+            <p className="text-xs text-muted-foreground mt-1">Max 200MB</p>
         </div>
       )}
        {error && <p className="text-xs text-destructive mt-2">{error}</p>}
