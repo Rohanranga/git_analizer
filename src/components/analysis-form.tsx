@@ -184,7 +184,7 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
               />
             )}
 
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (

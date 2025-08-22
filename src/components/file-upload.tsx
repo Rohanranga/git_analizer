@@ -35,11 +35,11 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
     }
   }, [onFileRead]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     multiple: false,
     maxSize: 200 * 1024 * 1024, // 200MB
-    noClick: !!fileName,
+    noClick: true, // we use a custom button
     noKeyboard: true,
     disabled: disabled,
   });
@@ -54,11 +54,10 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
     <div
       {...getRootProps()}
       className={cn(
-        "border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors",
+        "border-2 border-dashed rounded-lg p-6 text-center transition-colors",
         "border-input hover:border-primary/50",
         isDragActive && "border-primary bg-accent",
         disabled && "opacity-50 cursor-not-allowed",
-        fileName && "cursor-default",
         error && "border-destructive"
       )}
     >
@@ -79,11 +78,12 @@ export function FileUpload({ onFileRead, disabled, fileName }: FileUploadProps) 
             </Button>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center">
+        <div className="flex flex-col items-center justify-center space-y-3">
             <UploadCloud className="h-10 w-10 text-muted-foreground" />
-            <p className="mt-2 text-sm text-muted-foreground">
-              {isDragActive ? 'Drop the file here ...' : 'Drag & drop a file here, or click to select'}
+            <p className="text-sm text-muted-foreground">
+              {isDragActive ? 'Drop the file here ...' : 'Drag & drop a file here, or use the button below'}
             </p>
+             <Button type="button" onClick={open} disabled={disabled}>Select File</Button>
             <p className="text-xs text-muted-foreground mt-1">Max 200MB</p>
         </div>
       )}

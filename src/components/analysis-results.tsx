@@ -170,7 +170,9 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           <Accordion type="single" collapsible className="w-full">
             {analysis.improvements.map((improvement, index) => (
               <AccordionItem value={`item-${index}`} key={index}>
-                <AccordionTrigger className="text-base font-medium text-left">{improvement.title}</AccordionTrigger>
+                <AccordionTrigger className="text-base font-medium text-left">
+                  <span className="font-bold mr-2">{index + 1}.</span> {improvement.title}
+                </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-6">
                     <MarkdownBlock content={improvement.explanation} />
