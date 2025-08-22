@@ -5,11 +5,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-secondary/50 dark:bg-card">
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8">
         <Tabs defaultValue="analyzer" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto bg-muted">
+          <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto">
             <TabsTrigger value="analyzer">Code Analyzer</TabsTrigger>
             <TabsTrigger value="api">API Docs</TabsTrigger>
           </TabsList>

@@ -23,30 +23,32 @@ const CodeBlock = ({ children }: { children: React.ReactNode }) => (
 );
 
 const MarkdownBlock = ({ content }: { content: string }) => {
+    // Improved markdown parsing
     const htmlContent = content
-      .replace(/```(\w+)?\n([\s\S]*?)\n```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm font-code"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1 py-0.5 rounded text-sm">$1</code>')
-      .split('\n').map(line => line.trim()).filter(line => line.length > 0)
+      .replace(/```(.*?)\n([\s\S]*?)```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+      .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italics
+      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>') // Inline code
+      .replace(/^### (.*$)/gim, '<h3>$1</h3>') // h3
+      .replace(/^## (.*$)/gim, '<h2>$1</h2>') // h2
+      .replace(/^# (.*$)/gim, '<h1>$1</h1>') // h1
+      .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>') // ul
+      .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>') // ol
+      .replace(/<\/ul>(\s*?)<ul>/g, '') // Merge consecutive lists
+      .replace(/<\/ol>(\s*?)<ol>/g, '')
+      .split('\n')
+      .filter(line => line.trim() !== '')
       .map(line => {
-        if (line.startsWith('- ')) {
-            return `<ul><li>${line.substring(2)}</li></ul>`;
-        }
-        if (line.match(/^\d+\.\s/)) {
-            return `<ol><li>${line.replace(/^\d+\.\s/, '')}</li></ol>`;
-        }
-        if (line.startsWith('<pre') || line.startsWith('</pre')) {
-          return line;
+        // Wrap lines that aren't already in a block-level element in a <p> tag
+        if (line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>|/)) {
+            return line;
         }
         return `<p>${line}</p>`;
-      }).join('')
-      .replace(/<\/ul><ul>/g, '')
-      .replace(/<\/ol><ol>/g, '');
+      })
+      .join('');
 
     return <div className="prose prose-sm dark:prose-invert max-w-none space-y-4" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
 };
-
 
 export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsProps) {
   if (isLoading) {
@@ -65,10 +67,10 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
 
   if (!analysis) {
     return (
-      <Card className="flex flex-col items-center justify-center h-full min-h-[500px] text-center p-8 border-dashed bg-muted/50">
+      <Card className="flex flex-col items-center justify-center h-full min-h-[500px] text-center p-8 border-dashed bg-card">
         <div className="flex flex-col items-center justify-center">
-            <BotMessageSquare className="h-16 w-16 text-primary mb-4 animate-pulse" />
-            <h3 className="text-xl font-semibold font-headline text-muted-foreground">Awaiting Analysis</h3>
+            <BotMessageSquare className="h-16 w-16 text-primary mb-4" />
+            <h3 className="text-xl font-bold">Awaiting Analysis</h3>
             <p className="text-muted-foreground mt-2 max-w-sm">
             Your code insights will appear here once the analysis is complete.
             </p>
@@ -81,13 +83,13 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+          <CardTitle className="flex items-center gap-2 text-2xl">
             <BrainCircuit className="text-primary" />
             Project Summary
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-foreground/90 leading-relaxed">{analysis.projectSummary}</p>
+          <p className="text-foreground/90 leading-relaxed text-base">{analysis.projectSummary}</p>
         </CardContent>
       </Card>
       
@@ -95,7 +97,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
 
       <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+            <CardTitle className="flex items-center gap-2 text-2xl">
               <FileCode className="text-primary" />
               Code Breakdown
             </CardTitle>
@@ -103,13 +105,13 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           <CardContent>
             <Accordion type="single" collapsible className="w-full">
               <AccordionItem value="code">
-                <AccordionTrigger>View Uploaded Code</AccordionTrigger>
+                <AccordionTrigger className="text-base font-medium">View Uploaded Code</AccordionTrigger>
                 <AccordionContent>
                   <CodeBlock>{analysis.originalCode}</CodeBlock>
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="explanation">
-                <AccordionTrigger>Logic & Function Explanation</AccordionTrigger>
+                <AccordionTrigger className="text-base font-medium">Logic & Function Explanation</AccordionTrigger>
                 <AccordionContent>
                   <MarkdownBlock content={analysis.codeExplanation} />
                 </AccordionContent>
@@ -121,21 +123,21 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 font-headline text-xl">
+            <CardTitle className="flex items-center gap-2 text-xl">
               <Package className="text-primary" />
               Tech Stack
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {analysis.techStack.map((tech) => (
-              <Badge key={tech} variant="secondary" className="text-sm">{tech}</Badge>
+              <Badge key={tech} variant="secondary" className="text-base font-medium">{tech}</Badge>
             ))}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 font-headline text-xl">
+            <CardTitle className="flex items-center gap-2 text-xl">
               <Code className="text-primary" />
               Complexity Level
             </CardTitle>
@@ -147,11 +149,11 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
                       analysis.complexity.level.toLowerCase() === 'high' ? 'destructive' : 
                       analysis.complexity.level.toLowerCase() === 'medium' ? 'outline' : 'secondary'
                   }
-                  className="w-fit text-sm"
+                  className="text-base font-bold"
               >
                   {analysis.complexity.level}
               </Badge>
-              <p className="text-muted-foreground text-sm">{analysis.complexity.justification}</p>
+              <p className="text-muted-foreground">{analysis.complexity.justification}</p>
             </div>
           </CardContent>
         </Card>
@@ -159,7 +161,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+          <CardTitle className="flex items-center gap-2 text-2xl">
             <Lightbulb className="text-primary" />
             Potential Improvements
           </CardTitle>
@@ -168,7 +170,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           <Accordion type="single" collapsible className="w-full">
             {analysis.improvements.map((improvement, index) => (
               <AccordionItem value={`item-${index}`} key={index}>
-                <AccordionTrigger>{improvement.title}</AccordionTrigger>
+                <AccordionTrigger className="text-base font-medium text-left">{improvement.title}</AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-4">
                     <MarkdownBlock content={improvement.explanation} />
@@ -226,7 +228,7 @@ function LoadingSkeleton() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+          <CardTitle className="flex items-center gap-2 text-2xl">
             <Bot className="text-primary animate-pulse" />
             Analyzing...
           </CardTitle>

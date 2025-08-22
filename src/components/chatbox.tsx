@@ -28,26 +28,29 @@ const formSchema = z.object({
 });
 
 const MarkdownBlock = ({ content }: { content: string }) => {
+    // Improved markdown parsing
     const htmlContent = content
-      .replace(/```(\w+)?\n([\s\S]*?)\n```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto text-sm font-code"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1 py-0.5 rounded text-sm">$1</code>')
-      .split('\n').map(line => line.trim()).filter(line => line.length > 0)
+      .replace(/```(.*?)\n([\s\S]*?)```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+      .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italics
+      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>') // Inline code
+      .replace(/^### (.*$)/gim, '<h3>$1</h3>') // h3
+      .replace(/^## (.*$)/gim, '<h2>$1</h2>') // h2
+      .replace(/^# (.*$)/gim, '<h1>$1</h1>') // h1
+      .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>') // ul
+      .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>') // ol
+      .replace(/<\/ul>(\s*?)<ul>/g, '') // Merge consecutive lists
+      .replace(/<\/ol>(\s*?)<ol>/g, '')
+      .split('\n')
+      .filter(line => line.trim() !== '')
       .map(line => {
-        if (line.startsWith('- ')) {
-            return `<ul><li>${line.substring(2)}</li></ul>`;
-        }
-        if (line.match(/^\d+\.\s/)) {
-            return `<ol><li>${line.replace(/^\d+\.\s/, '')}</li></ol>`;
-        }
-        if (line.startsWith('<pre') || line.startsWith('</pre')) {
-          return line;
+        // Wrap lines that aren't already in a block-level element in a <p> tag
+        if (line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>|/)) {
+            return line;
         }
         return `<p>${line}</p>`;
-      }).join('')
-      .replace(/<\/ul><ul>/g, '')
-      .replace(/<\/ol><ol>/g, '');
+      })
+      .join('');
 
     return <div className="prose prose-sm dark:prose-invert max-w-none space-y-4" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
 };
@@ -84,7 +87,7 @@ export function Chatbox({ repoContent }: ChatboxProps) {
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+        <CardTitle className="flex items-center gap-2 text-2xl">
           <Bot className="text-primary" />
           Chat With Your Code
         </CardTitle>
@@ -111,7 +114,7 @@ export function Chatbox({ repoContent }: ChatboxProps) {
                   )}
                   <div
                     className={cn(
-                      'rounded-lg px-4 py-2 max-w-md',
+                      'rounded-lg px-4 py-2 max-w-md prose prose-sm dark:prose-invert',
                       message.sender === 'user'
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted'
@@ -131,7 +134,7 @@ export function Chatbox({ repoContent }: ChatboxProps) {
                   <Avatar className="h-8 w-8">
                     <AvatarFallback><Bot /></AvatarFallback>
                   </Avatar>
-                  <div className="bg-muted rounded-lg px-4 py-2 flex items-center gap-2">
+                  <div className="bg-muted rounded-lg px-4 py-3 flex items-center gap-2 font-medium">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     <span>Thinking...</span>
                   </div>
@@ -155,6 +158,7 @@ export function Chatbox({ repoContent }: ChatboxProps) {
                         {...field}
                         disabled={isBotTyping}
                         autoComplete="off"
+                        className="text-base"
                       />
                     </FormControl>
                   </FormItem>

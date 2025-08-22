@@ -1,17 +1,18 @@
 import { Github, BotMessageSquare } from "lucide-react";
+import Link from 'next/link';
 
 export function Header() {
   return (
-    <header className="py-4 px-4 md:px-6 bg-card border-b sticky top-0 z-50">
+    <header className="py-4 px-4 md:px-6 bg-card/80 border-b sticky top-0 z-50 backdrop-blur-md">
       <div className="container mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3">
-           <BotMessageSquare className="h-8 w-8 text-primary animate-pulse" />
-          <h1 className="text-2xl md:text-3xl font-bold font-headline text-primary">
+        <Link href="/" className="flex items-center gap-3">
+           <BotMessageSquare className="h-8 w-8 text-primary" />
+          <h1 className="text-2xl md:text-3xl font-bold text-primary">
             CodeSonar
           </h1>
-        </div>
+        </Link>
         <div className="flex items-center gap-4">
-          <p className="hidden md:block text-muted-foreground font-body">AI-Powered Repository Analysis</p>
+          <p className="hidden md:block text-muted-foreground font-medium">AI-Powered Repository Analysis</p>
           <a
             href="https://github.com/firebase/studio"
             target="_blank"
