@@ -23,6 +23,7 @@ export type SuggestPotentialImprovementsInput = z.infer<
 const ImprovementSuggestionSchema = z.object({
     title: z.string().describe('A short, descriptive title for the improvement suggestion.'),
     explanation: z.string().describe('A detailed explanation of why this improvement is needed and what it does. Use markdown for formatting.'),
+    currentCode: z.string().describe('The block of existing code that should be replaced. Use markdown for code blocks.'),
     suggestedCode: z.string().describe('A block of code showing the suggested implementation. Use markdown for code blocks.'),
 });
 
@@ -47,7 +48,7 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert software engineer specializing in identifying potential improvements for software repositories.
 
   Based on the provided repository content, tech stack, and complexity level, provide a list of actionable improvement suggestions.
-  For each suggestion, include a clear title, a detailed explanation of the improvement, and a concrete code snippet demonstrating the change.
+  For each suggestion, include a clear title, a detailed explanation of the improvement, the existing code snippet that should be changed, and a concrete code snippet demonstrating the improved version.
   Focus on high-level architectural suggestions, code readability, performance, and security. Do not suggest purely stylistic or syntactical changes, such as adding or removing brackets or braces.
 
   Tech Stack: {{{techStack}}}

@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode, BotMessageSquare, Share2 } from "lucide-react";
+import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode, BotMessageSquare, Share2, ArrowRight } from "lucide-react";
 import type { AnalysisState } from "@/app/actions";
 import { UmlDiagram } from "./uml-diagram";
 import { Progress } from "./ui/progress";
@@ -172,9 +172,18 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
               <AccordionItem value={`item-${index}`} key={index}>
                 <AccordionTrigger className="text-base font-medium text-left">{improvement.title}</AccordionTrigger>
                 <AccordionContent>
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     <MarkdownBlock content={improvement.explanation} />
-                    <MarkdownBlock content={improvement.suggestedCode} />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div>
+                            <h4 className="font-semibold text-muted-foreground mb-2 text-sm">Current Code</h4>
+                            <MarkdownBlock content={improvement.currentCode} />
+                        </div>
+                        <div>
+                            <h4 className="font-semibold text-accent-foreground mb-2 text-sm">Suggested Code</h4>
+                            <MarkdownBlock content={improvement.suggestedCode} />
+                        </div>
+                    </div>
                   </div>
                 </AccordionContent>
               </AccordionItem>

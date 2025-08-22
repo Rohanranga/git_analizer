@@ -13,6 +13,7 @@ import { getRepoContent } from '@/services/github';
 export interface ImprovementSuggestion {
   title: string;
   explanation: string;
+  currentCode: string;
   suggestedCode: string;
 }
 
