@@ -5,7 +5,7 @@ export function Header() {
     <header className="py-4 px-4 md:px-6 bg-card border-b sticky top-0 z-50">
       <div className="container mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3">
-           <BotMessageSquare className="h-8 w-8 text-primary" />
+           <BotMessageSquare className="h-8 w-8 text-primary animate-pulse" />
           <h1 className="text-2xl md:text-3xl font-bold font-headline text-primary">
             CodeSonar
           </h1>
