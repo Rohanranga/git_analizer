@@ -6,6 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode } from "lucide-react";
 import type { AnalysisState } from "@/app/actions";
 import { UmlDiagram } from "./uml-diagram";
+import { Progress } from "./ui/progress";
+import { useEffect, useState } from "react";
 
 interface AnalysisResultsProps {
   analysis: AnalysisState | null;
@@ -160,51 +162,91 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
   );
 }
 
+const loadingStages = [
+    "Fetching repository content...",
+    "Identifying tech stack...",
+    "Analyzing code structure...",
+    "Assessing complexity...",
+    "Generating UML diagram...",
+    "Thinking of improvements...",
+    "Finalizing summary...",
+];
+
 function LoadingSkeleton() {
+  const [progress, setProgress] = useState(0);
+  const [stageIndex, setStageIndex] = useState(0);
+
+  useEffect(() => {
+    const progressInterval = setInterval(() => {
+        setProgress(prev => {
+            if (prev >= 95) {
+                clearInterval(progressInterval);
+                return 95;
+            }
+            return prev + 2;
+        });
+    }, 200);
+
+    const stageInterval = setInterval(() => {
+        setStageIndex(prev => (prev + 1) % loadingStages.length);
+    }, 2000);
+
+    return () => {
+        clearInterval(progressInterval);
+        clearInterval(stageInterval);
+    };
+  }, []);
+
   return (
-    <div className="space-y-6 animate-pulse">
+    <div className="space-y-6">
       <Card>
         <CardHeader>
-          <Skeleton className="h-8 w-1/2 rounded-md" />
+          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+            <BrainCircuit className="text-primary animate-pulse" />
+            Analyzing...
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <Skeleton className="h-4 w-full rounded-md" />
-          <Skeleton className="h-4 w-full rounded-md" />
-          <Skeleton className="h-4 w-3/4 rounded-md" />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
-        <CardContent><Skeleton className="w-full h-[300px] rounded-md" /></CardContent>
-      </Card>
-       <Card>
-        <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
         <CardContent className="space-y-4">
-          <Skeleton className="h-10 w-full rounded-md" />
-          <Skeleton className="h-10 w-full rounded-md" />
+          <Progress value={progress} className="w-full" />
+          <p className="text-center text-muted-foreground text-sm animate-pulse">
+            {loadingStages[stageIndex]}
+          </p>
         </CardContent>
       </Card>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-6 animate-pulse">
         <Card>
-          <CardHeader><Skeleton className="h-6 w-1/3 rounded-md" /></CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Skeleton className="h-6 w-20 rounded-md" />
-            <Skeleton className="h-6 w-24 rounded-md" />
-            <Skeleton className="h-6 w-16 rounded-md" />
+          <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+          <CardContent><Skeleton className="w-full h-[300px] rounded-md" /></CardContent>
+        </Card>
+        <Card>
+          <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
           </CardContent>
         </Card>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader><Skeleton className="h-6 w-1/3 rounded-md" /></CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Skeleton className="h-6 w-20 rounded-md" />
+              <Skeleton className="h-6 w-24 rounded-md" />
+              <Skeleton className="h-6 w-16 rounded-md" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><Skeleton className="h-6 w-1/3 rounded-md" /></CardHeader>
+            <CardContent><Skeleton className="h-8 w-full rounded-md" /></CardContent>
+          </Card>
+        </div>
         <Card>
-          <CardHeader><Skeleton className="h-6 w-1/3 rounded-md" /></CardHeader>
-          <CardContent><Skeleton className="h-8 w-full rounded-md" /></CardContent>
+          <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
+          </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-10 w-full rounded-md" />
-          <Skeleton className="h-10 w-full rounded-md" />
-        </CardContent>
-      </Card>
     </div>
   );
 }
