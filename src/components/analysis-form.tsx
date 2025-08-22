@@ -190,7 +190,7 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
               ) : (
                 <Sparkles className="mr-2 h-4 w-4" />
               )}
-              Analyze Repository
+              {inputType === 'file' ? 'Analyze File' : 'Analyze Repository'}
             </Button>
           </form>
         </Form>
