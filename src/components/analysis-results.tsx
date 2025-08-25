@@ -9,6 +9,7 @@ import { UmlDiagram } from "./uml-diagram";
 import { Progress } from "./ui/progress";
 import { useEffect, useState } from "react";
 import { Chatbox } from "./chatbox";
+import { ArchitectureDiagram } from "./architecture-diagram";
 
 interface AnalysisResultsProps {
   analysis: AnalysisState | null;
@@ -93,6 +94,7 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
         </CardContent>
       </Card>
       
+      {analysis.architectureDiagram && <ArchitectureDiagram diagram={analysis.architectureDiagram} />}
       {analysis.umlDiagram && <UmlDiagram diagram={analysis.umlDiagram} />}
 
       <Card>
@@ -205,7 +207,7 @@ const loadingStages = [
     "Identifying tech stack...",
     "Analyzing code structure...",
     "Assessing complexity...",
-    "Generating UML diagram...",
+    "Generating diagrams...",
     "Thinking of improvements...",
     "Finalizing summary...",
 ];

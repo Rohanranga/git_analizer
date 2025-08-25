@@ -86,8 +86,8 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
 async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   const allContents: { path: string; content: string }[] = [];
   const pathsToProcess: string[] = [''];
-  const maxTotalSize = 2 * 1024 * 1024; // 2MB total size limit
-  const maxFileSize = 100 * 1024; // 100KB individual file limit
+  const maxTotalSize = 5 * 1024 * 1024; // 5MB total size limit
+  const maxFileSize = 200 * 1024; // 200KB individual file limit
   let currentTotalSize = 0;
 
   const ignoredDirs = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor', 'public', 'assets', '__pycache__'];
@@ -97,7 +97,7 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   while (pathsToProcess.length > 0) {
     const currentPath = pathsToProcess.pop()!;
     if (currentTotalSize > maxTotalSize) {
-      console.log('Reached maximum total file size limit. Halting further processing.');
+      console.warn('Reached maximum total file size limit. Halting further processing.');
       break;
     }
 
@@ -105,11 +105,13 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
     try {
         contents = await fetchRepoPathContent(owner, repo, currentPath);
     } catch (error: any) {
-        console.warn(`Could not fetch content for path: ${currentPath}. Skipping.`, error.message);
+        console.warn(`Could not fetch content for path: ${currentPath}. Skipping. Error: ${error.message}`);
         continue;
     }
 
     for (const item of contents) {
+      if (currentTotalSize > maxTotalSize) break;
+      
       const isIgnored = ignoredDirs.some(dir => item.path.includes(`/${dir}/`) || item.path.startsWith(dir)) ||
                         ignoredFiles.includes(item.name) ||
                         ignoredExtensions.some(ext => item.name.endsWith(ext));
@@ -127,8 +129,8 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
         }
 
         if(currentTotalSize + item.size > maxTotalSize) {
-          console.log('Reached maximum total file size limit. Skipping remaining files.');
-          break;
+          console.warn(`Approaching total size limit. Skipping file: ${item.path}`);
+          continue;
         }
 
         try {
@@ -138,7 +140,7 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
               allContents.push({ path: item.path, content: fileContent });
               currentTotalSize += item.size;
             } else if (item.download_url) {
-                const fileResponse = await fetch(item.download_url);
+                const fileResponse = await fetch(item.download_url, { cache: 'no-store' });
                 if (fileResponse.ok) {
                     const fileContent = await fileResponse.text();
                     allContents.push({ path: item.path, content: fileContent });

@@ -31,32 +31,42 @@ interface UmlDiagramProps {
 export function UmlDiagram({ diagram }: UmlDiagramProps) {
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [renderId] = useState(() => `mermaid-graph-${Math.random().toString(36).substring(7)}`);
 
   useEffect(() => {
     let isMounted = true;
     if (diagram) {
       setError(null);
       setSvg(null);
-      mermaid
-        .render('mermaid-graph', `%%{init: {'securityLevel': 'loose'}}%%
+      try {
+        // Validate syntax before rendering
+        mermaid.parse(diagram);
+        mermaid
+          .render(renderId, `%%{init: {'securityLevel': 'loose'}}%%
 ${diagram}`)
-        .then(({ svg }) => {
-          if(isMounted) {
-            setSvg(svg);
-          }
-        })
-        .catch(err => {
+          .then(({ svg }) => {
             if(isMounted) {
-                console.error('Mermaid rendering error:', err);
-                setError('Could not render the UML diagram. The generated syntax might be invalid.');
+              setSvg(svg);
             }
-        });
+          })
+          .catch(err => {
+              if(isMounted) {
+                  console.error('Mermaid rendering error:', err);
+                  setError('Could not render the UML diagram. The generated syntax might be invalid.');
+              }
+          });
+      } catch (err: any) {
+        if(isMounted) {
+          console.error('Mermaid parsing error:', err);
+          setError(`Could not render the UML diagram. Invalid syntax: ${err.message}`);
+        }
+      }
     }
 
     return () => {
         isMounted = false;
     }
-  }, [diagram]);
+  }, [diagram, renderId]);
 
   const handleDownload = () => {
     if (!svg) return;
@@ -73,7 +83,7 @@ ${diagram}`)
 
   const renderDiagram = (isFullScreen: boolean = false) => {
     if (error) {
-      return <p className="text-destructive text-sm">{error}</p>;
+      return <p className="text-destructive text-sm p-4">{error}</p>;
     }
     if (!svg) {
       return <Skeleton className="w-full h-full min-h-[300px]" />;

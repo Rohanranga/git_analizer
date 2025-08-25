@@ -9,6 +9,7 @@ import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
 import { explainCode } from '@/ai/flows/explain-code';
 import { chatWithCode, ChatWithCodeOutput } from '@/ai/flows/chat-with-code';
 import { getRepoContent } from '@/services/github';
+import { generateArchitectureDiagram } from '@/ai/flows/generate-architecture-diagram';
 
 export interface ImprovementSuggestion {
   title: string;
@@ -27,6 +28,7 @@ export interface AnalysisState {
   };
   improvements: ImprovementSuggestion[];
   umlDiagram: string;
+  architectureDiagram: string;
   codeExplanation: string;
 }
 
@@ -50,11 +52,19 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
   }
   
   try {
-    // Run analysis steps sequentially to avoid overloading the model
-    const techStackResult = await identifyTechStack({ repoContent });
-    const complexityResult = await assessComplexityLevel({ repoContent });
-    const umlResult = await generateUmlDiagram({ repoContent });
-    const explanationResult = await explainCode({ repoContent });
+    const [
+      techStackResult,
+      complexityResult,
+      umlResult,
+      architectureResult,
+      explanationResult,
+    ] = await Promise.all([
+      identifyTechStack({ repoContent }),
+      assessComplexityLevel({ repoContent }),
+      generateUmlDiagram({ repoContent }),
+      generateArchitectureDiagram({ repoContent }),
+      explainCode({ repoContent }),
+    ]);
 
     const improvementsResult = await suggestPotentialImprovements({
       repoContent,
@@ -82,6 +92,7 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       },
       improvements: improvementsResult.improvements,
       umlDiagram: umlResult.umlDiagram,
+      architectureDiagram: architectureResult.architectureDiagram,
       codeExplanation: explanationResult.explanation,
     };
   } catch (error: any) {
