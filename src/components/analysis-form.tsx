@@ -6,54 +6,84 @@ import { z } from 'zod';
 import { analyzeRepositoryAction, type AnalysisState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Sparkles } from 'lucide-react';
 import { FileUpload } from './file-upload';
 import { useState } from 'react';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 
-const formSchema = z.object({
-  inputType: z.enum(['url', 'file'], {
-    required_error: 'You need to select an input type.',
-  }),
-  repoUrl: z.string().optional(),
-  repoContent: z.string().optional(),
-}).refine(data => {
-  if (data.inputType === 'url') {
-    return !!data.repoUrl && data.repoUrl.length > 0;
-  }
-  if (data.inputType === 'file') {
-    return !!data.repoContent && data.repoContent.length > 0;
-  }
-  return false;
-}, {
-  message: "Please provide either a repository URL or upload a file.",
-  path: ['repoUrl'], 
-}).refine(data => {
-    if (data.inputType === 'url' && data.repoUrl) {
-        try {
-            new URL(data.repoUrl);
-            return true;
-        } catch {
-            return false;
-        }
+const formSchema = z
+  .object({
+    inputType: z.enum(['url', 'file'], {
+      required_error: 'You need to select an input type.',
+    }),
+    repoUrl: z.string().optional(),
+    repoContent: z.string().optional(),
+  })
+  .refine(
+    data => {
+      if (data.inputType === 'url') {
+        return !!data.repoUrl && data.repoUrl.length > 0;
+      }
+      if (data.inputType === 'file') {
+        return !!data.repoContent && data.repoContent.length > 0;
+      }
+      return false;
+    },
+    {
+      message: 'Please provide either a repository URL or upload a file.',
+      path: ['repoUrl'],
     }
-    return true;
-}, {
-    message: "Please enter a valid URL.",
-    path: ['repoUrl'],
-});
+  )
+  .refine(
+    data => {
+      if (data.inputType === 'url' && data.repoUrl) {
+        try {
+          new URL(data.repoUrl);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      return true;
+    },
+    {
+      message: 'Please enter a valid URL.',
+      path: ['repoUrl'],
+    }
+  );
 
 interface AnalysisFormProps {
   setAnalysis: (analysis: AnalysisState | null) => void;
   setIsLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
   isSubmitting: boolean;
+  onFormSubmit: (submitAction: () => void) => void;
 }
 
-export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting }: AnalysisFormProps) {
+export function AnalysisForm({
+  setAnalysis,
+  setIsLoading,
+  setError,
+  isSubmitting,
+  onFormSubmit,
+}: AnalysisFormProps) {
   const { toast } = useToast();
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -71,41 +101,50 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
   const handleFileContent = (content: string, name: string) => {
     form.setValue('repoContent', content, { shouldValidate: true });
     setFileName(name);
-  }
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
-    setError(null);
-    setAnalysis(null);
+    const submitAction = async () => {
+      setIsLoading(true);
+      setError(null);
+      setAnalysis(null);
 
-    const contentToAnalyze = values.inputType === 'file' ? values.repoContent! : values.repoUrl!;
+      const contentToAnalyze =
+        values.inputType === 'file' ? values.repoContent! : values.repoUrl!;
 
-    if (!contentToAnalyze) {
-        setError("No content to analyze.");
+      if (!contentToAnalyze) {
+        setError('No content to analyze.');
         setIsLoading(false);
         return;
-    }
+      }
 
-    try {
-      const result = await analyzeRepositoryAction(contentToAnalyze, values.inputType);
-      setAnalysis(result);
-    } catch (e: any) {
-      const errorMessage = e.message || "An unexpected error occurred.";
-      setError(errorMessage);
-      toast({
-        variant: "destructive",
-        title: "Analysis Failed",
-        description: errorMessage,
-      });
-    } finally {
-      setIsLoading(false);
-    }
+      try {
+        const result = await analyzeRepositoryAction(
+          contentToAnalyze,
+          values.inputType
+        );
+        setAnalysis(result);
+      } catch (e: any) {
+        const errorMessage = e.message || 'An unexpected error occurred.';
+        setError(errorMessage);
+        toast({
+          variant: 'destructive',
+          title: 'Analysis Failed',
+          description: errorMessage,
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    onFormSubmit(submitAction);
   }
 
   return (
     <Card className="sticky top-24">
       <CardHeader>
-        <CardTitle className="font-headline text-xl">Analyze Your Code</CardTitle>
+        <CardTitle className="font-headline text-xl">
+          Analyze Your Code
+        </CardTitle>
         <CardDescription>
           Provide a repository URL or upload a file to get started.
         </CardDescription>
@@ -130,7 +169,9 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
                         <FormControl>
                           <RadioGroupItem value="url" />
                         </FormControl>
-                        <FormLabel className="font-normal">Repository URL</FormLabel>
+                        <FormLabel className="font-normal">
+                          Repository URL
+                        </FormLabel>
                       </FormItem>
                       <FormItem className="flex items-center space-x-2 space-y-0">
                         <FormControl>
@@ -153,7 +194,11 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
                   <FormItem>
                     <FormLabel>Repository URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., https://github.com/firebase/studio" {...field} disabled={isSubmitting} />
+                      <Input
+                        placeholder="e.g., https://github.com/firebase/studio"
+                        {...field}
+                        disabled={isSubmitting}
+                      />
                     </FormControl>
                     <FormDescription>
                       Enter the URL of a public GitHub repository.
@@ -163,7 +208,7 @@ export function AnalysisForm({ setAnalysis, setIsLoading, setError, isSubmitting
                 )}
               />
             )}
-            
+
             {inputType === 'file' && (
               <FormField
                 control={form.control}

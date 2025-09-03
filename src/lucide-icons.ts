@@ -1,0 +1,33 @@
+// Use this file to export all the lucide-react icons used in the project.
+// This will optimize the bundle size by only including the used icons.
+// Read more: https://lucide.dev/guide/packages/lucide-react#tree-shaking
+export {
+  Bot,
+  BrainCircuit,
+  Code,
+  Lightbulb,
+  Package,
+  AlertCircle,
+  FileCode,
+  BotMessageSquare,
+  Network,
+  Download,
+  Expand,
+  Share2,
+  Github,
+  Loader2,
+  Sparkles,
+  UploadCloud,
+  FileText,
+  X,
+  Send,
+  User,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Check,
+  Copy,
+  FileJson,
+  RefreshCw,
+} from 'lucide-react';

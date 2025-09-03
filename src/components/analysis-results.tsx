@@ -1,68 +1,165 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Bot, BrainCircuit, Code, Lightbulb, Package, AlertCircle, FileCode, BotMessageSquare, Share2, ArrowRight } from "lucide-react";
-import type { AnalysisState } from "@/app/actions";
-import { UmlDiagram } from "./uml-diagram";
-import { Progress } from "./ui/progress";
-import { useEffect, useState } from "react";
-import { Chatbox } from "./chatbox";
-import { ArchitectureDiagram } from "./architecture-diagram";
+'use client';
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  Bot,
+  BrainCircuit,
+  Code,
+  Lightbulb,
+  Package,
+  AlertCircle,
+  FileCode,
+  BotMessageSquare,
+  Copy,
+  FileJson,
+  RefreshCw,
+} from 'lucide-react';
+import type { AnalysisState } from '@/app/actions';
+import { UmlDiagram } from './uml-diagram';
+import { Progress } from './ui/progress';
+import { useEffect, useState } from 'react';
+import { Chatbox } from './chatbox';
+import { ArchitectureDiagram } from './architecture-diagram';
+import { Button } from './ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 interface AnalysisResultsProps {
   analysis: AnalysisState | null;
   isLoading: boolean;
   error: string | null;
+  onRetry: () => void;
 }
 
-const CodeBlock = ({ children }: { children: React.ReactNode }) => (
-    <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-sm font-code">
+const CodeBlock = ({
+  children,
+  filePath,
+  lineNumber,
+}: {
+  children: React.ReactNode;
+  filePath?: string;
+  lineNumber?: number;
+}) => {
+  const { toast } = useToast();
+  const handleCopy = () => {
+    if (typeof children === 'string') {
+      navigator.clipboard.writeText(children);
+      toast({
+        title: 'Copied to clipboard!',
+        duration: 2000,
+      });
+    }
+  };
+  return (
+    <div className="bg-muted rounded-lg overflow-hidden text-sm font-code relative">
+      {(filePath || lineNumber) && (
+        <div className="flex justify-between items-center px-4 py-1.5 text-xs bg-black/10 dark:bg-white/10 text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <FileJson className="size-3.5" />
+            <span>{filePath}</span>
+            {lineNumber && <span>:L{lineNumber}</span>}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleCopy}
+            className="h-auto p-1"
+          >
+            <Copy className="size-3.5" />
+            <span className="sr-only">Copy</span>
+          </Button>
+        </div>
+      )}
+      <pre className="p-4 overflow-x-auto">
         <code>{children}</code>
-    </pre>
-);
-
-const MarkdownBlock = ({ content }: { content: string }) => {
-    // Improved markdown parsing
-    const htmlContent = content
-      .replace(/```(.*?)\n([\s\S]*?)```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-      .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italics
-      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>') // Inline code
-      .replace(/^### (.*$)/gim, '<h3>$1</h3>') // h3
-      .replace(/^## (.*$)/gim, '<h2>$1</h2>') // h2
-      .replace(/^# (.*$)/gim, '<h1>$1</h1>') // h1
-      .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>') // ul
-      .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>') // ol
-      .replace(/<\/ul>(\s*?)<ul>/g, '') // Merge consecutive lists
-      .replace(/<\/ol>(\s*?)<ol>/g, '')
-      .split('\n')
-      .filter(line => line.trim() !== '')
-      .map(line => {
-        // Wrap lines that aren't already in a block-level element in a <p> tag
-        if (line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>|/)) {
-            return line;
-        }
-        return `<p>${line}</p>`;
-      })
-      .join('');
-
-    return <div className="prose prose-sm dark:prose-invert max-w-none space-y-4" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
+      </pre>
+    </div>
+  );
 };
 
-export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsProps) {
+const MarkdownBlock = ({ content }: { content: string }) => {
+  // Improved markdown parsing
+  const htmlContent = content
+    .replace(
+      /```(.*?)\n([\s\S]*?)```/g,
+      (_match, _lang, code) =>
+        `<pre class="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"><code>${code
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')}</code></pre>`
+    )
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+    .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italics
+    .replace(
+      /`([^`]+)`/g,
+      '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>'
+    ) // Inline code
+    .replace(/^### (.*$)/gim, '<h3>$1</h3>') // h3
+    .replace(/^## (.*$)/gim, '<h2>$1</h2>') // h2
+    .replace(/^# (.*$)/gim, '<h1>$1</h1>') // h1
+    .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>') // ul
+    .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>') // ol
+    .replace(/<\/ul>(\s*?)<ul>/g, '') // Merge consecutive lists
+    .replace(/<\/ol>(\s*?)<ol>/g, '')
+    .split('\n')
+    .filter(line => line.trim() !== '')
+    .map(line => {
+      // Wrap lines that aren't already in a block-level element in a <p> tag
+      if (line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>|/)) {
+        return line;
+      }
+      return `<p>${line}</p>`;
+    })
+    .join('');
+
+  return (
+    <div
+      className="prose prose-sm dark:prose-invert max-w-none space-y-4"
+      dangerouslySetInnerHTML={{ __html: htmlContent }}
+    />
+  );
+};
+
+export function AnalysisResults({
+  analysis,
+  isLoading,
+  error,
+  onRetry,
+}: AnalysisResultsProps) {
   if (isLoading) {
     return <LoadingSkeleton />;
   }
 
   if (error) {
     return (
-      <Alert variant="destructive" className="h-fit">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Analysis Error</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
+      <Card className="h-fit border-destructive/50 bg-destructive/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-3 text-destructive">
+            <AlertCircle className="size-6" />
+            Analysis Error
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-destructive/90">{error}</p>
+          <Button variant="destructive" onClick={onRetry}>
+            <RefreshCw />
+            Retry Analysis
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -70,16 +167,16 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
     return (
       <Card className="flex flex-col items-center justify-center h-full min-h-[500px] text-center p-8 border-dashed bg-card">
         <div className="flex flex-col items-center justify-center">
-            <BotMessageSquare className="h-16 w-16 text-primary mb-4" />
-            <h3 className="text-xl font-bold">Awaiting Analysis</h3>
-            <p className="text-muted-foreground mt-2 max-w-sm">
+          <BotMessageSquare className="h-16 w-16 text-primary mb-4" />
+          <h3 className="text-xl font-bold">Awaiting Analysis</h3>
+          <p className="text-muted-foreground mt-2 max-w-sm">
             Your code insights will appear here once the analysis is complete.
-            </p>
+          </p>
         </div>
       </Card>
     );
   }
-  
+
   return (
     <div className="space-y-6">
       <Card>
@@ -90,36 +187,44 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-foreground/90 leading-relaxed text-base">{analysis.projectSummary}</p>
+          <p className="text-foreground/90 leading-relaxed text-base">
+            {analysis.projectSummary}
+          </p>
         </CardContent>
       </Card>
-      
-      {analysis.architectureDiagram && <ArchitectureDiagram diagram={analysis.architectureDiagram} />}
+
+      {analysis.architectureDiagram && (
+        <ArchitectureDiagram diagram={analysis.architectureDiagram} />
+      )}
       {analysis.umlDiagram && <UmlDiagram diagram={analysis.umlDiagram} />}
 
       <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-2xl">
-              <FileCode className="text-primary" />
-              Code Breakdown
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="code">
-                <AccordionTrigger className="text-base font-medium">View Uploaded Code</AccordionTrigger>
-                <AccordionContent>
-                  <CodeBlock>{analysis.originalCode}</CodeBlock>
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="explanation">
-                <AccordionTrigger className="text-base font-medium">Logic & Function Explanation</AccordionTrigger>
-                <AccordionContent>
-                  <MarkdownBlock content={analysis.codeExplanation} />
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </CardContent>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-2xl">
+            <FileCode className="text-primary" />
+            Code Breakdown
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="code">
+              <AccordionTrigger className="text-base font-medium">
+                View Uploaded Code
+              </AccordionTrigger>
+              <AccordionContent>
+                <CodeBlock>{analysis.originalCode}</CodeBlock>
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="explanation">
+              <AccordionTrigger className="text-base font-medium">
+                Logic & Function Explanation
+              </AccordionTrigger>
+              <AccordionContent>
+                <MarkdownBlock content={analysis.codeExplanation} />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -131,8 +236,10 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            {analysis.techStack.map((tech) => (
-              <Badge key={tech} variant="secondary" className="text-base font-medium">{tech}</Badge>
+            {analysis.techStack.map(tech => (
+              <Badge key={tech} variant="secondary" className="text-base font-medium">
+                {tech}
+              </Badge>
             ))}
           </CardContent>
         </Card>
@@ -146,16 +253,21 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-start gap-2">
-               <Badge
-                  variant={
-                      analysis.complexity.level.toLowerCase() === 'high' ? 'destructive' : 
-                      analysis.complexity.level.toLowerCase() === 'medium' ? 'outline' : 'secondary'
-                  }
-                  className="text-base font-bold"
+              <Badge
+                variant={
+                  analysis.complexity.level.toLowerCase() === 'high'
+                    ? 'destructive'
+                    : analysis.complexity.level.toLowerCase() === 'medium'
+                    ? 'outline'
+                    : 'secondary'
+                }
+                className="text-base font-bold"
               >
-                  {analysis.complexity.level}
+                {analysis.complexity.level}
               </Badge>
-              <p className="text-muted-foreground">{analysis.complexity.justification}</p>
+              <p className="text-muted-foreground">
+                {analysis.complexity.justification}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -173,20 +285,30 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
             {analysis.improvements.map((improvement, index) => (
               <AccordionItem value={`item-${index}`} key={index}>
                 <AccordionTrigger className="text-base font-medium text-left">
-                  <span className="font-bold mr-2">{index + 1}.</span> {improvement.title}
+                  <span className="font-bold mr-2">{index + 1}.</span>{' '}
+                  {improvement.title}
                 </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-6">
                     <MarkdownBlock content={improvement.explanation} />
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div>
-                            <h4 className="font-semibold text-muted-foreground mb-2 text-sm">Current Code</h4>
-                            <MarkdownBlock content={improvement.currentCode} />
-                        </div>
-                        <div>
-                            <h4 className="font-semibold text-accent-foreground mb-2 text-sm">Suggested Code</h4>
-                            <MarkdownBlock content={improvement.suggestedCode} />
-                        </div>
+                    <div className="space-y-4">
+                      <div>
+                        <h4 className="font-semibold text-muted-foreground mb-2 text-sm">
+                          Current Code
+                        </h4>
+                        <CodeBlock
+                          filePath={improvement.filePath}
+                          lineNumber={improvement.lineNumber}
+                        >
+                          {improvement.currentCode}
+                        </CodeBlock>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-accent-foreground mb-2 text-sm">
+                          Suggested Code
+                        </h4>
+                        <CodeBlock>{improvement.suggestedCode}</CodeBlock>
+                      </div>
                     </div>
                   </div>
                 </AccordionContent>
@@ -197,19 +319,18 @@ export function AnalysisResults({ analysis, isLoading, error }: AnalysisResultsP
       </Card>
 
       <Chatbox repoContent={analysis.originalCode} />
-
     </div>
   );
 }
 
 const loadingStages = [
-    "Fetching repository content...",
-    "Identifying tech stack...",
-    "Analyzing code structure...",
-    "Assessing complexity...",
-    "Generating diagrams...",
-    "Thinking of improvements...",
-    "Finalizing summary...",
+  'Fetching repository content...',
+  'Identifying tech stack...',
+  'Analyzing code structure...',
+  'Assessing complexity...',
+  'Generating diagrams...',
+  'Thinking of improvements...',
+  'Finalizing summary...',
 ];
 
 function LoadingSkeleton() {
@@ -218,22 +339,22 @@ function LoadingSkeleton() {
 
   useEffect(() => {
     const progressInterval = setInterval(() => {
-        setProgress(prev => {
-            if (prev >= 95) {
-                clearInterval(progressInterval);
-                return 95;
-            }
-            return prev + 2;
-        });
+      setProgress(prev => {
+        if (prev >= 95) {
+          clearInterval(progressInterval);
+          return 95;
+        }
+        return prev + 2;
+      });
     }, 200);
 
     const stageInterval = setInterval(() => {
-        setStageIndex(prev => (prev + 1) % loadingStages.length);
+      setStageIndex(prev => (prev + 1) % loadingStages.length);
     }, 2000);
 
     return () => {
-        clearInterval(progressInterval);
-        clearInterval(stageInterval);
+      clearInterval(progressInterval);
+      clearInterval(stageInterval);
     };
   }, []);
 
@@ -255,11 +376,17 @@ function LoadingSkeleton() {
       </Card>
       <div className="space-y-6 animate-pulse">
         <Card>
-          <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
-          <CardContent><Skeleton className="w-full h-[300px] rounded-md" /></CardContent>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2 rounded-md" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="w-full h-[300px] rounded-md" />
+          </CardContent>
         </Card>
         <Card>
-          <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2 rounded-md" />
+          </CardHeader>
           <CardContent className="space-y-4">
             <Skeleton className="h-10 w-full rounded-md" />
             <Skeleton className="h-10 w-full rounded-md" />
@@ -267,7 +394,9 @@ function LoadingSkeleton() {
         </Card>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
-            <CardHeader><Skeleton className="h-6 w-1/3 rounded-md" /></CardHeader>
+            <CardHeader>
+              <Skeleton className="h-6 w-1/3 rounded-md" />
+            </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
               <Skeleton className="h-6 w-20 rounded-md" />
               <Skeleton className="h-6 w-24 rounded-md" />
@@ -275,12 +404,18 @@ function LoadingSkeleton() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><Skeleton className="h-6 w-1/3 rounded-md" /></CardHeader>
-            <CardContent><Skeleton className="h-8 w-full rounded-md" /></CardContent>
+            <CardHeader>
+              <Skeleton className="h-6 w-1/3 rounded-md" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-8 w-full rounded-md" />
+            </CardContent>
           </Card>
         </div>
         <Card>
-          <CardHeader><Skeleton className="h-8 w-1/2 rounded-md" /></CardHeader>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2 rounded-md" />
+          </CardHeader>
           <CardContent className="space-y-4">
             <Skeleton className="h-10 w-full rounded-md" />
             <Skeleton className="h-10 w-full rounded-md" />
