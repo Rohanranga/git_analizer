@@ -59,14 +59,17 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
   const response = await fetch(url, { headers, cache: 'no-store' });
 
   if (!response.ok) {
+     if (response.status === 401) {
+      throw new Error('GitHub API authentication failed. Your GITHUB_TOKEN may be invalid or expired.');
+    }
     if (response.status === 404) {
-      throw new Error(`Repository or path not found: ${owner}/${repo}/${path}. Please check if the URL is correct and the repository is public.`);
+      throw new Error(`Repository not found: ${owner}/${repo}. Please check if the URL is correct and that the repository is public.`);
     }
     if (response.status === 403) {
       const rateLimitReset = response.headers.get('x-ratelimit-reset');
       const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset, 10) * 1000).toLocaleTimeString() : 'unknown';
       const message = GITHUB_TOKEN
-        ? `GitHub API rate limit exceeded. Your token may be invalid or out of requests. Resets at ${resetTime}.`
+        ? `GitHub API rate limit exceeded. Your token may be out of requests. Resets at ${resetTime}.`
         : `GitHub API rate limit exceeded. Please add a GITHUB_TOKEN to your .env file to increase the limit. Resets at ${resetTime}.`;
       throw new Error(message);
     }
@@ -86,7 +89,7 @@ async function fetchRepoPathContent(owner: string, repo: string, path: string = 
 async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   const allContents: { path: string; content: string }[] = [];
   const pathsToProcess: string[] = [''];
-  const maxTotalSize = 5 * 1024 * 1024; // 5MB total size limit
+  const maxTotalSize = 20 * 1024 * 1024; // 20MB total size limit
   const maxFileSize = 200 * 1024; // 200KB individual file limit
   let currentTotalSize = 0;
 
@@ -97,7 +100,7 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   while (pathsToProcess.length > 0) {
     const currentPath = pathsToProcess.pop()!;
     if (currentTotalSize > maxTotalSize) {
-      console.warn('Reached maximum total file size limit. Halting further processing.');
+      console.warn('Reached maximum total file size limit (20MB). Halting further processing.');
       break;
     }
 
@@ -105,6 +108,10 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
     try {
         contents = await fetchRepoPathContent(owner, repo, currentPath);
     } catch (error: any) {
+        // Re-throw specific errors from fetchRepoPathContent to be caught by the action
+        if (error.message.includes('authentication failed') || error.message.includes('not found') || error.message.includes('rate limit')) {
+            throw error;
+        }
         console.warn(`Could not fetch content for path: ${currentPath}. Skipping. Error: ${error.message}`);
         continue;
     }
@@ -157,7 +164,7 @@ async function fetchAllFiles(owner: string, repo: string): Promise<string> {
   }
 
   if (allContents.length === 0) {
-    throw new Error('Could not retrieve any valid code files from the repository. It might be empty, private, or consist of only ignored file types (e.g., images, packages).');
+    throw new Error('Could not retrieve any valid code files from the repository. This may be because the repository is empty, private, or contains only ignored file types (e.g., images, packages). Please check the URL and ensure the repository is public.');
   }
 
   // Combine all file contents into a single string, separated by file paths.
