@@ -38,22 +38,13 @@ import { ArchitectureDiagram } from './architecture-diagram';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 
-interface AnalysisResultsProps {
-  analysis: AnalysisState | null;
-  isLoading: boolean;
-  error: string | null;
-  onRetry: () => void;
-}
-
-const CodeBlock = ({
-  children,
-  filePath,
-  lineNumber,
-}: {
+interface CodeBlockProps {
   children: React.ReactNode;
   filePath?: string;
   lineNumber?: number;
-}) => {
+}
+
+const CodeBlock = ({ children, filePath, lineNumber }: CodeBlockProps) => {
   const { toast } = useToast();
   const handleCopy = () => {
     if (typeof children === 'string') {
@@ -91,47 +82,53 @@ const CodeBlock = ({
   );
 };
 
+
 const MarkdownBlock = ({ content }: { content: string }) => {
-  // Improved markdown parsing
-  const htmlContent = content
-    .replace(
-      /```(.*?)\n([\s\S]*?)```/g,
-      (_match, _lang, code) =>
-        `<pre class="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"><code>${code
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')}</code></pre>`
-    )
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-    .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italics
-    .replace(
-      /`([^`]+)`/g,
-      '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>'
-    ) // Inline code
-    .replace(/^### (.*$)/gim, '<h3>$1</h3>') // h3
-    .replace(/^## (.*$)/gim, '<h2>$1</h2>') // h2
-    .replace(/^# (.*$)/gim, '<h1>$1</h1>') // h1
-    .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>') // ul
-    .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>') // ol
-    .replace(/<\/ul>(\s*?)<ul>/g, '') // Merge consecutive lists
-    .replace(/<\/ol>(\s*?)<ol>/g, '')
-    .split('\n')
-    .filter(line => line.trim() !== '')
-    .map(line => {
-      // Wrap lines that aren't already in a block-level element in a <p> tag
-      if (line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>|/)) {
-        return line;
-      }
-      return `<p>${line}</p>`;
-    })
-    .join('');
+  // Split the content by code blocks, keeping the delimiters
+  const parts = content.split(/(```[\s\S]*?```)/g);
 
   return (
-    <div
-      className="prose prose-sm dark:prose-invert max-w-none space-y-4"
-      dangerouslySetInnerHTML={{ __html: htmlContent }}
-    />
+    <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
+      {parts.map((part, index) => {
+        if (part.startsWith('```') && part.endsWith('```')) {
+          // It's a code block
+          const code = part.slice(3, -3).replace(/^(.*?)\n/, ''); // remove language hint
+          return (
+            <pre
+              key={index}
+              className="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"
+            >
+              <code>{code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>
+            </pre>
+          );
+        }
+
+        // It's a regular text part
+        const htmlContent = part
+          .trim()
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.*?)\*/g, '<em>$1</em>')
+          .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>')
+          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+          .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>')
+          .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>')
+          .replace(/<\/ul>\s*<ul>/g, '') // Merge consecutive lists
+          .replace(/<\/ol>\s*<ol>/g, '');
+
+        if (!htmlContent) {
+          return null;
+        }
+
+        return (
+          <div key={index} dangerouslySetInnerHTML={{ __html: htmlContent }} />
+        );
+      })}
+    </div>
   );
 };
+
 
 export function AnalysisResults({
   analysis,
@@ -143,7 +140,7 @@ export function AnalysisResults({
     return <LoadingSkeleton />;
   }
 
-  if (error) {
+  if (error && !analysis) {
     return (
       <Card className="h-fit border-destructive/50 bg-destructive/5">
         <CardHeader>
@@ -162,7 +159,7 @@ export function AnalysisResults({
       </Card>
     );
   }
-
+  
   if (!analysis) {
     return (
       <Card className="flex flex-col items-center justify-center h-full min-h-[500px] text-center p-8 border-dashed bg-card">
@@ -179,6 +176,15 @@ export function AnalysisResults({
 
   return (
     <div className="space-y-6">
+       {error && (
+         <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Partial Analysis</AlertTitle>
+            <AlertDescription>
+                An error occurred during part of the analysis: {error}. Some results may be incomplete.
+            </AlertDescription>
+        </Alert>
+       )}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
@@ -281,40 +287,39 @@ export function AnalysisResults({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Accordion type="single" collapsible className="w-full">
-            {analysis.improvements.map((improvement, index) => (
-              <AccordionItem value={`item-${index}`} key={index}>
-                <AccordionTrigger className="text-base font-medium text-left">
-                  <span className="font-bold mr-2">{index + 1}.</span>{' '}
-                  {improvement.title}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-6">
-                    <MarkdownBlock content={improvement.explanation} />
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="font-semibold text-muted-foreground mb-2 text-sm">
-                          Current Code
-                        </h4>
-                        <CodeBlock
-                          filePath={improvement.filePath}
-                          lineNumber={improvement.lineNumber}
-                        >
-                          {improvement.currentCode}
-                        </CodeBlock>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-accent-foreground mb-2 text-sm">
-                          Suggested Code
-                        </h4>
-                        <CodeBlock>{improvement.suggestedCode}</CodeBlock>
+          {analysis.improvements.length > 0 ? (
+            <Accordion type="single" collapsible className="w-full">
+              {analysis.improvements.map((improvement, index) => (
+                <AccordionItem value={`item-${index}`} key={index}>
+                  <AccordionTrigger className="text-base font-medium text-left">
+                    <span className="font-bold mr-2">{index + 1}.</span>{' '}
+                    {improvement.title}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="space-y-6">
+                      <MarkdownBlock content={improvement.explanation} />
+                      <div className="space-y-4">
+                        <div>
+                          <h4 className="font-semibold text-muted-foreground mb-2 text-sm">
+                            Current Code
+                          </h4>
+                          <CodeBlock>{improvement.currentCode}</CodeBlock>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-accent-foreground mb-2 text-sm">
+                            Suggested Code
+                          </h4>
+                          <CodeBlock>{improvement.suggestedCode}</CodeBlock>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          ) : (
+            <p className="text-muted-foreground">No improvement suggestions at this time.</p>
+          )}
         </CardContent>
       </Card>
 
@@ -425,3 +430,5 @@ function LoadingSkeleton() {
     </div>
   );
 }
+
+    
