@@ -30,4 +30,5 @@ export {
   Copy,
   FileJson,
   RefreshCw,
+  MessageSquare,
 } from 'lucide-react';

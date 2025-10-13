@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -28,27 +28,25 @@ const formSchema = z.object({
 });
 
 const MarkdownBlock = ({ content }: { content: string }) => {
-    // Improved markdown parsing
     const htmlContent = content
       .replace(/```(.*?)\n([\s\S]*?)```/g, (_match, _lang, code) => `<pre class="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-      .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italics
-      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>') // Inline code
-      .replace(/^### (.*$)/gim, '<h3>$1</h3>') // h3
-      .replace(/^## (.*$)/gim, '<h2>$1</h2>') // h2
-      .replace(/^# (.*$)/gim, '<h1>$1</h1>') // h1
-      .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>') // ul
-      .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>') // ol
-      .replace(/<\/ul>(\s*?)<ul>/g, '') // Merge consecutive lists
-      .replace(/<\/ol>(\s*?)<ol>/g, '')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>')
+      .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+      .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+      .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+      .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>')
+      .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>')
+      .replace(/<\/ul>\s*<ul>/g, '')
+      .replace(/<\/ol>\s*<ol>/g, '')
       .split('\n')
       .filter(line => line.trim() !== '')
       .map(line => {
-        // Wrap lines that aren't already in a block-level element in a <p> tag
-        if (line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>|/)) {
-            return line;
+        if (!line.match(/<\/?(ul|ol|li|h1|h2|h3|pre|code|strong|em|p)>/)) {
+          return `<p>${line}</p>`;
         }
-        return `<p>${line}</p>`;
+        return line;
       })
       .join('');
 
@@ -58,6 +56,7 @@ const MarkdownBlock = ({ content }: { content: string }) => {
 export function Chatbox({ repoContent }: ChatboxProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isBotTyping, setIsBotTyping] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -65,6 +64,16 @@ export function Chatbox({ repoContent }: ChatboxProps) {
       question: '',
     },
   });
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+        const scrollViewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (scrollViewport) {
+            scrollViewport.scrollTop = scrollViewport.scrollHeight;
+        }
+    }
+  }, [messages, isBotTyping]);
+
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const userMessage: Message = { sender: 'user', text: values.question };
@@ -85,8 +94,8 @@ export function Chatbox({ repoContent }: ChatboxProps) {
   }
 
   return (
-    <Card className="mt-6">
-      <CardHeader>
+    <div className="flex flex-col h-screen">
+      <CardHeader className="border-b">
         <CardTitle className="flex items-center gap-2 text-2xl">
           <Bot className="text-primary" />
           Chat With Your Code
@@ -95,10 +104,9 @@ export function Chatbox({ repoContent }: ChatboxProps) {
           Ask questions about the repository to understand it better.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="flex flex-col h-[500px]">
-          <ScrollArea className="flex-grow h-0 p-4 border rounded-lg">
-            <div className="space-y-4">
+      <CardContent className="flex-grow p-0 flex flex-col">
+        <ScrollArea className="flex-grow h-0" ref={scrollAreaRef}>
+            <div className="space-y-4 p-6">
               {messages.map((message, index) => (
                 <div
                   key={index}
@@ -142,36 +150,37 @@ export function Chatbox({ repoContent }: ChatboxProps) {
               )}
             </div>
           </ScrollArea>
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="flex items-center gap-2 pt-4"
-            >
-              <FormField
-                control={form.control}
-                name="question"
-                render={({ field }) => (
-                  <FormItem className="flex-grow">
-                    <FormControl>
-                      <Input
-                        placeholder="e.g., 'What does the main function do?'"
-                        {...field}
-                        disabled={isBotTyping}
-                        autoComplete="off"
-                        className="text-base"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <Button type="submit" disabled={isBotTyping} size="icon">
-                <Send className="h-4 w-4" />
-                <span className="sr-only">Send</span>
-              </Button>
-            </form>
-          </Form>
-        </div>
+          <div className="p-6 border-t bg-background">
+            <Form {...form}>
+                <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="flex items-center gap-2"
+                >
+                <FormField
+                    control={form.control}
+                    name="question"
+                    render={({ field }) => (
+                    <FormItem className="flex-grow">
+                        <FormControl>
+                        <Input
+                            placeholder="e.g., 'What does the main function do?'"
+                            {...field}
+                            disabled={isBotTyping}
+                            autoComplete="off"
+                            className="text-base"
+                        />
+                        </FormControl>
+                    </FormItem>
+                    )}
+                />
+                <Button type="submit" disabled={isBotTyping} size="icon">
+                    <Send className="h-4 w-4" />
+                    <span className="sr-only">Send</span>
+                </Button>
+                </form>
+            </Form>
+          </div>
       </CardContent>
-    </Card>
+    </div>
   );
 }

@@ -28,6 +28,7 @@ import {
   Copy,
   FileJson,
   RefreshCw,
+  MessageSquare,
 } from 'lucide-react';
 import type { AnalysisState } from '@/app/actions';
 import { UmlDiagram } from './uml-diagram';
@@ -37,6 +38,14 @@ import { Chatbox } from './chatbox';
 import { ArchitectureDiagram } from './architecture-diagram';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 
 interface CodeBlockProps {
   children: React.ReactNode;
@@ -44,7 +53,7 @@ interface CodeBlockProps {
   lineNumber?: number;
 }
 
-const CodeBlock = ({ children, filePath, lineNumber }: CodeBlockProps) => {
+const CodeBlock: React.FC<CodeBlockProps> = ({ children, filePath, lineNumber }) => {
   const { toast } = useToast();
   const handleCopy = () => {
     if (typeof children === 'string') {
@@ -55,6 +64,7 @@ const CodeBlock = ({ children, filePath, lineNumber }: CodeBlockProps) => {
       });
     }
   };
+
   return (
     <div className="bg-muted rounded-lg overflow-hidden text-sm font-code relative">
       {(filePath || lineNumber) && (
@@ -84,26 +94,16 @@ const CodeBlock = ({ children, filePath, lineNumber }: CodeBlockProps) => {
 
 
 const MarkdownBlock = ({ content }: { content: string }) => {
-  // Split the content by code blocks, keeping the delimiters
   const parts = content.split(/(```[\s\S]*?```)/g);
 
   return (
     <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
       {parts.map((part, index) => {
         if (part.startsWith('```') && part.endsWith('```')) {
-          // It's a code block
-          const code = part.slice(3, -3).replace(/^(.*?)\n/, ''); // remove language hint
-          return (
-            <pre
-              key={index}
-              className="bg-muted p-4 rounded-lg overflow-x-auto font-code text-sm"
-            >
-              <code>{code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>
-            </pre>
-          );
+          const codeContent = part.slice(3, -3).replace(/^(.*?)\n/, '');
+          return <CodeBlock key={index}>{codeContent}</CodeBlock>;
         }
 
-        // It's a regular text part
         const htmlContent = part
           .trim()
           .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -114,7 +114,7 @@ const MarkdownBlock = ({ content }: { content: string }) => {
           .replace(/^# (.*$)/gim, '<h1>$1</h1>')
           .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>')
           .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>')
-          .replace(/<\/ul>\s*<ul>/g, '') // Merge consecutive lists
+          .replace(/<\/ul>\s*<ul>/g, '')
           .replace(/<\/ol>\s*<ol>/g, '');
 
         if (!htmlContent) {
@@ -130,6 +130,13 @@ const MarkdownBlock = ({ content }: { content: string }) => {
 };
 
 
+interface AnalysisResultsProps {
+    analysis: AnalysisState | null;
+    isLoading: boolean;
+    error: string | null;
+    onRetry: () => void;
+  }
+
 export function AnalysisResults({
   analysis,
   isLoading,
@@ -142,7 +149,7 @@ export function AnalysisResults({
 
   if (error && !analysis) {
     return (
-      <Card className="h-fit border-destructive/50 bg-destructive/5">
+        <Card className="h-fit border-destructive/50 bg-destructive/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-3 text-destructive">
             <AlertCircle className="size-6" />
@@ -152,7 +159,7 @@ export function AnalysisResults({
         <CardContent className="space-y-4">
           <p className="text-destructive/90">{error}</p>
           <Button variant="destructive" onClick={onRetry}>
-            <RefreshCw />
+            <RefreshCw className="mr-2 h-4 w-4" />
             Retry Analysis
           </Button>
         </CardContent>
@@ -288,7 +295,7 @@ export function AnalysisResults({
         </CardHeader>
         <CardContent>
           {analysis.improvements.length > 0 ? (
-            <Accordion type="single" collapsible className="w-full">
+            <Accordion type="single" collapsible className="w-all">
               {analysis.improvements.map((improvement, index) => (
                 <AccordionItem value={`item-${index}`} key={index}>
                   <AccordionTrigger className="text-base font-medium text-left">
@@ -322,8 +329,18 @@ export function AnalysisResults({
           )}
         </CardContent>
       </Card>
-
-      <Chatbox repoContent={analysis.originalCode} />
+      
+      <Sheet>
+        <SheetTrigger asChild>
+            <Button className="fixed bottom-8 right-8 h-16 w-16 rounded-full shadow-lg" size="icon">
+                <MessageSquare className="h-8 w-8" />
+                <span className="sr-only">Chat with code</span>
+            </Button>
+        </SheetTrigger>
+        <SheetContent className="w-full sm:max-w-xl md:max-w-2xl p-0">
+          <Chatbox repoContent={analysis.originalCode} />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
@@ -430,5 +447,3 @@ function LoadingSkeleton() {
     </div>
   );
 }
-
-    
