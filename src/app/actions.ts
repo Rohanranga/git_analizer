@@ -8,6 +8,7 @@ import { generateProjectSummary } from '@/ai/flows/generate-project-summary';
 import { generateUmlDiagram } from '@/ai/flows/generate-uml-diagram';
 import { explainCode } from '@/ai/flows/explain-code';
 import { chatWithCode, ChatWithCodeOutput } from '@/ai/flows/chat-with-code';
+import { chatAboutProject, ChatAboutProjectOutput } from '@/ai/flows/chat-about-project';
 import { getRepoContent } from '@/services/github';
 import { generateArchitectureDiagram } from '@/ai/flows/generate-architecture-diagram';
 
@@ -110,3 +111,26 @@ export async function chatWithCodeAction(repoContent: string, question: string):
         throw new Error('Failed to get a response from the chat assistant. Please try again.');
     }
 }
+
+
+export async function chatAboutProjectAction(
+    repoContent: string,
+    projectSummary: string,
+    techStack: string,
+    complexity: string,
+    question: string
+  ): Promise<ChatAboutProjectOutput> {
+    try {
+      const result = await chatAboutProject({
+        repoContent,
+        projectSummary,
+        techStack,
+        complexity,
+        question,
+      });
+      return result;
+    } catch (error: any) {
+      console.error('Project Chat Error:', error);
+      throw new Error('Failed to get a response from the chat assistant. Please try again.');
+    }
+  }

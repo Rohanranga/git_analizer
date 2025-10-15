@@ -31,4 +31,5 @@ export {
   FileJson,
   RefreshCw,
   MessageSquare,
+  HelpCircle,
 } from 'lucide-react';

@@ -29,6 +29,7 @@ import {
   FileJson,
   RefreshCw,
   MessageSquare,
+  HelpCircle,
 } from 'lucide-react';
 import type { AnalysisState } from '@/app/actions';
 import { UmlDiagram } from './uml-diagram';
@@ -46,14 +47,10 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { ProjectChatbox } from './project-chatbox';
 
-interface CodeBlockProps {
-  children: React.ReactNode;
-  filePath?: string;
-  lineNumber?: number;
-}
-
-const CodeBlock: React.FC<CodeBlockProps> = ({ children, filePath, lineNumber }) => {
+const CodeBlock = ({ children, filePath, lineNumber }: { children: React.ReactNode; filePath?: string; lineNumber?: number; }) => {
   const { toast } = useToast();
   const handleCopy = () => {
     if (typeof children === 'string') {
@@ -94,40 +91,40 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ children, filePath, lineNumber })
 
 
 const MarkdownBlock = ({ content }: { content: string }) => {
-  const parts = content.split(/(```[\s\S]*?```)/g);
-
-  return (
-    <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
-      {parts.map((part, index) => {
-        if (part.startsWith('```') && part.endsWith('```')) {
-          const codeContent = part.slice(3, -3).replace(/^(.*?)\n/, '');
-          return <CodeBlock key={index}>{codeContent}</CodeBlock>;
-        }
-
-        const htmlContent = part
-          .trim()
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-          .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>')
-          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-          .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>')
-          .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>')
-          .replace(/<\/ul>\s*<ul>/g, '')
-          .replace(/<\/ol>\s*<ol>/g, '');
-
-        if (!htmlContent) {
-          return null;
-        }
-
-        return (
-          <div key={index} dangerouslySetInnerHTML={{ __html: htmlContent }} />
-        );
-      })}
-    </div>
-  );
-};
+    const parts = content.split(/(```[\s\S]*?```)/g);
+  
+    return (
+      <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
+        {parts.map((part, index) => {
+          if (part.startsWith('```') && part.endsWith('```')) {
+            const codeContent = part.slice(3, -3).replace(/^(.*?)\n/, '');
+            return <CodeBlock key={index}>{codeContent}</CodeBlock>;
+          }
+  
+          const htmlContent = part
+            .trim()
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>')
+            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+            .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+            .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>')
+            .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>')
+            .replace(/<\/ul>\s*<ul>/g, '')
+            .replace(/<\/ol>\s*<ol>/g, '');
+  
+          if (!htmlContent) {
+            return null;
+          }
+  
+          return (
+            <div key={index} dangerouslySetInnerHTML={{ __html: htmlContent }} />
+          );
+        })}
+      </div>
+    );
+  };
 
 
 interface AnalysisResultsProps {
@@ -206,10 +203,21 @@ export function AnalysisResults({
         </CardContent>
       </Card>
 
-      {analysis.architectureDiagram && (
-        <ArchitectureDiagram diagram={analysis.architectureDiagram} />
-      )}
-      {analysis.umlDiagram && <UmlDiagram diagram={analysis.umlDiagram} />}
+      <Tabs defaultValue="diagrams" className="w-full">
+        <TabsList className='grid w-full grid-cols-2'>
+            <TabsTrigger value="diagrams">Diagrams</TabsTrigger>
+            <TabsTrigger value="qa">Project Q&amp;A</TabsTrigger>
+        </TabsList>
+        <TabsContent value="diagrams" className="space-y-6 mt-6">
+            {analysis.architectureDiagram && (
+                <ArchitectureDiagram diagram={analysis.architectureDiagram} />
+            )}
+            {analysis.umlDiagram && <UmlDiagram diagram={analysis.umlDiagram} />}
+        </TabsContent>
+        <TabsContent value="qa">
+            <ProjectChatbox analysis={analysis} />
+        </TabsContent>
+      </Tabs>
 
       <Card>
         <CardHeader>
@@ -230,7 +238,7 @@ export function AnalysisResults({
             </AccordionItem>
             <AccordionItem value="explanation">
               <AccordionTrigger className="text-base font-medium">
-                Logic & Function Explanation
+                Logic &amp; Function Explanation
               </AccordionTrigger>
               <AccordionContent>
                 <MarkdownBlock content={analysis.codeExplanation} />
