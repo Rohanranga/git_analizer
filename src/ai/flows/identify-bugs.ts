@@ -17,13 +17,13 @@ const IdentifyBugsInputSchema = z.object({
 });
 export type IdentifyBugsInput = z.infer<typeof IdentifyBugsInputSchema>;
 
-export const BugSchema = z.object({
+const BugSchema = z.object({
   title: z.string().describe('A concise title for the identified bug or vulnerability.'),
   description: z.string().describe('A detailed description of the issue, its potential impact, and a suggested fix. Use markdown for formatting.'),
   fileName: z.string().describe('The name of the file where the bug is located.'),
   severity: z.enum(['Low', 'Medium', 'High']).describe('The estimated severity of the bug (Low, Medium, or High).'),
 });
-export type Bug = z-infer<typeof BugSchema>;
+export type Bug = z.infer<typeof BugSchema>;
 
 const IdentifyBugsOutputSchema = z.object({
   bugs: z.array(BugSchema).describe('A list of potential bugs and security vulnerabilities found in the code.'),

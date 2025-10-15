@@ -17,7 +17,7 @@ const AnalyzeDependenciesInputSchema = z.object({
 });
 export type AnalyzeDependenciesInput = z.infer<typeof AnalyzeDependenciesInputSchema>;
 
-export const DependencySchema = z.object({
+const DependencySchema = z.object({
     name: z.string().describe('The name of the dependency package.'),
     currentVersion: z.string().describe('The current version of the dependency specified in the project.'),
     latestVersion: z.string().describe('The latest available version of the dependency.'),
