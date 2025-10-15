@@ -30,6 +30,10 @@ import {
   RefreshCw,
   MessageSquare,
   HelpCircle,
+  ShieldAlert,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
 } from 'lucide-react';
 import type { AnalysisState } from '@/app/actions';
 import { UmlDiagram } from './uml-diagram';
@@ -49,6 +53,15 @@ import {
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ProjectChatbox } from './project-chatbox';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
 
 const CodeBlock = ({ children, filePath, lineNumber }: { children: React.ReactNode; filePath?: string; lineNumber?: number; }) => {
   const { toast } = useToast();
@@ -64,12 +77,15 @@ const CodeBlock = ({ children, filePath, lineNumber }: { children: React.ReactNo
 
   return (
     <div className="bg-muted rounded-lg overflow-hidden text-sm font-code relative">
-      {(filePath || lineNumber) && (
-        <div className="flex justify-between items-center px-4 py-1.5 text-xs bg-black/10 dark:bg-white/10 text-muted-foreground">
+      <div className="flex justify-between items-center px-4 py-1.5 text-xs bg-black/10 dark:bg-white/10 text-muted-foreground">
           <div className="flex items-center gap-1.5">
-            <FileJson className="size-3.5" />
-            <span>{filePath}</span>
-            {lineNumber && <span>:L{lineNumber}</span>}
+            {filePath || lineNumber ? (
+              <>
+                <FileJson className="size-3.5" />
+                <span>{filePath}</span>
+                {lineNumber && <span>:L{lineNumber}</span>}
+              </>
+            ) : <span>Code</span>}
           </div>
           <Button
             variant="ghost"
@@ -81,7 +97,6 @@ const CodeBlock = ({ children, filePath, lineNumber }: { children: React.ReactNo
             <span className="sr-only">Copy</span>
           </Button>
         </div>
-      )}
       <pre className="p-4 overflow-x-auto">
         <code>{children}</code>
       </pre>
@@ -89,42 +104,49 @@ const CodeBlock = ({ children, filePath, lineNumber }: { children: React.ReactNo
   );
 };
 
-
 const MarkdownBlock = ({ content }: { content: string }) => {
-    const parts = content.split(/(```[\s\S]*?```)/g);
-  
-    return (
-      <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
-        {parts.map((part, index) => {
-          if (part.startsWith('```') && part.endsWith('```')) {
-            const codeContent = part.slice(3, -3).replace(/^(.*?)\n/, '');
-            return <CodeBlock key={index}>{codeContent}</CodeBlock>;
+  const parts = content.split(/(```[\s\S]*?```)/g);
+
+  return (
+    <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
+      {parts.map((part, index) => {
+        if (part.startsWith('```') && part.endsWith('```')) {
+          const codeContent = part.slice(3, -3).replace(/^(.*?)\n/, '');
+          return <CodeBlock key={index}>{codeContent}</CodeBlock>;
+        }
+
+        const htmlContent = part
+          .trim()
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.*?)\*/g, '<em>$1</em>')
+          .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>')
+          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+          .replace(/^\s*[-*] (.*$)/gim, '<ul><li>$1</li></ul>')
+          .replace(/^\s*\d+\. (.*$)/gim, '<ol><li>$1</li></ol>')
+          .replace(/<\/ul>\s*<ul>/g, '')
+          .replace(/<\/ol>\s*<ol>/g, '');
+
+        if (!htmlContent) {
+          return null;
+        }
+
+        const lines = htmlContent.split('\n').filter(line => line.trim() !== '');
+        const processedHtml = lines.map(line => {
+          if (line.match(/<\/?(ul|ol|li|h[1-6]|strong|em|code|pre|p|div|span)/)) {
+            return line;
           }
-  
-          const htmlContent = part
-            .trim()
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-            .replace(/`([^`]+)`/g, '<code class="font-code bg-muted px-1.5 py-1 rounded text-sm">$1</code>')
-            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-            .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-            .replace(/^\* (.*$)/gim, '<ul><li>$1</li></ul>')
-            .replace(/^1\. (.*$)/gim, '<ol><li>$1</li></ol>')
-            .replace(/<\/ul>\s*<ul>/g, '')
-            .replace(/<\/ol>\s*<ol>/g, '');
-  
-          if (!htmlContent) {
-            return null;
-          }
-  
-          return (
-            <div key={index} dangerouslySetInnerHTML={{ __html: htmlContent }} />
-          );
-        })}
-      </div>
-    );
-  };
+          return `<p>${line}</p>`;
+        }).join('');
+
+        return (
+          <div key={index} dangerouslySetInnerHTML={{ __html: processedHtml }} />
+        );
+      })}
+    </div>
+  );
+};
 
 
 interface AnalysisResultsProps {
@@ -218,6 +240,40 @@ export function AnalysisResults({
             <ProjectChatbox analysis={analysis} />
         </TabsContent>
       </Tabs>
+      
+      {analysis.bugs && analysis.bugs.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <ShieldAlert className="text-destructive" />
+              Bugs & Vulnerabilities
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              {analysis.bugs.map((bug, index) => (
+                <AccordionItem value={`bug-${index}`} key={index}>
+                  <AccordionTrigger className="text-base font-medium text-left">
+                    <span className="font-bold mr-2">{index + 1}.</span>{' '}
+                    {bug.title}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                     <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                        <Badge variant={bug.severity.toLowerCase() === 'high' ? 'destructive' : bug.severity.toLowerCase() === 'medium' ? 'outline' : 'secondary'}>
+                          Severity: {bug.severity}
+                        </Badge>
+                        <Badge variant="secondary">File: {bug.fileName}</Badge>
+                        </div>
+                        <MarkdownBlock content={bug.description} />
+                     </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -294,6 +350,44 @@ export function AnalysisResults({
         </Card>
       </div>
 
+       {analysis.dependencies && analysis.dependencies.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <Package className="text-primary" />
+              Dependency Analysis
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Package</TableHead>
+                  <TableHead>Current Version</TableHead>
+                  <TableHead>Latest Version</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {analysis.dependencies.map((dep) => (
+                  <TableRow key={dep.name}>
+                    <TableCell className="font-medium">{dep.name}</TableCell>
+                    <TableCell>{dep.currentVersion}</TableCell>
+                    <TableCell>{dep.latestVersion}</TableCell>
+                    <TableCell>
+                      <Badge variant={dep.status === 'Up to date' ? 'secondary' : 'outline'} className="flex items-center gap-1.5 w-fit">
+                        {dep.status === 'Up to date' ? <CheckCircle2 className="text-green-500" /> : <AlertTriangle className="text-amber-500" />}
+                        {dep.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
@@ -359,9 +453,12 @@ const loadingStages = [
   'Analyzing code structure...',
   'Assessing complexity...',
   'Generating diagrams...',
+  'Checking dependencies...',
+  'Scanning for bugs...',
   'Thinking of improvements...',
   'Finalizing summary...',
 ];
+
 
 function LoadingSkeleton() {
   const [progress, setProgress] = useState(0);

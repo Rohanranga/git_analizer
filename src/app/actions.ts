@@ -1,4 +1,3 @@
-
 'use server';
 
 import { identifyTechStack } from '@/ai/flows/identify-tech-stack';
@@ -11,6 +10,8 @@ import { chatWithCode, ChatWithCodeOutput } from '@/ai/flows/chat-with-code';
 import { chatAboutProject, ChatAboutProjectOutput } from '@/ai/flows/chat-about-project';
 import { getRepoContent } from '@/services/github';
 import { generateArchitectureDiagram } from '@/ai/flows/generate-architecture-diagram';
+import { analyzeDependencies, Dependency } from '@/ai/flows/analyze-dependencies';
+import { identifyBugs, Bug } from '@/ai/flows/identify-bugs';
 
 export interface ImprovementSuggestion {
   title: string;
@@ -31,6 +32,8 @@ export interface AnalysisState {
   umlDiagram: string;
   architectureDiagram: string;
   codeExplanation: string;
+  dependencies: Dependency[];
+  bugs: Bug[];
 }
 
 export async function analyzeRepositoryAction(repoContentOrUrl: string, inputType: 'file' | 'url'): Promise<AnalysisState> {
@@ -59,12 +62,16 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       umlResult,
       architectureResult,
       explanationResult,
+      dependenciesResult,
+      bugsResult,
     ] = await Promise.all([
       identifyTechStack({ repoContent }),
       assessComplexityLevel({ repoContent }),
       generateUmlDiagram({ repoContent }),
       generateArchitectureDiagram({ repoContent }),
       explainCode({ repoContent }),
+      analyzeDependencies({ repoContent }),
+      identifyBugs({ repoContent }),
     ]);
 
     const improvementsResult = await suggestPotentialImprovements({
@@ -95,6 +102,8 @@ export async function analyzeRepositoryAction(repoContentOrUrl: string, inputTyp
       umlDiagram: umlResult.umlDiagram,
       architectureDiagram: architectureResult.architectureDiagram,
       codeExplanation: explanationResult.explanation,
+      dependencies: dependenciesResult.dependencies,
+      bugs: bugsResult.bugs,
     };
   } catch (error: any) {
     console.error('AI Analysis Error:', error);

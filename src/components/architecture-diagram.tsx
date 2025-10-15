@@ -7,22 +7,8 @@ import { Skeleton } from './ui/skeleton';
 import { Network, Download, Expand } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { useTheme } from 'next-themes';
 
-mermaid.initialize({
-  startOnLoad: false,
-  theme: 'base',
-   themeVariables: {
-    background: '#ffffff',
-    primaryColor: '#F0F0F0',
-    primaryTextColor: '#333',
-    primaryBorderColor: '#888',
-    lineColor: '#555',
-    textColor: '#333',
-    mainBkg: '#F0F0F0',
-    errorBkgColor: '#fef2f2',
-    errorTextColor: '#b91c1c',
-  },
-});
 
 interface ArchitectureDiagramProps {
   diagram: string;
@@ -32,10 +18,33 @@ export function ArchitectureDiagram({ diagram }: ArchitectureDiagramProps) {
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renderId] = useState(() => `mermaid-arch-${Math.random().toString(36).substring(7)}`);
+  const { theme } = useTheme();
 
   useEffect(() => {
     let isMounted = true;
+
+    const initializeMermaid = () => {
+      const isDark = theme === 'dark';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: isDark ? 'dark' : 'base',
+        themeVariables: {
+            // Base theme variables (light mode)
+            background: isDark ? '#202020' : '#ffffff',
+            primaryColor: isDark ? '#383838' : '#F0F0F0',
+            primaryTextColor: isDark ? '#f9f9f9' : '#333',
+            primaryBorderColor: isDark ? '#555' : '#888',
+            lineColor: isDark ? '#a9a9a9' : '#555',
+            textColor: isDark ? '#f9f9f9' : '#333',
+            mainBkg: isDark ? '#202020' : '#F0F0F0',
+            errorBkgColor: isDark ? '#5A2020' : '#fef2f2',
+            errorTextColor: isDark ? '#F9C0C0' : '#b91c1c',
+          },
+      });
+    }
+
     if (diagram) {
+      initializeMermaid();
       setError(null);
       setSvg(null);
        try {
@@ -64,7 +73,7 @@ ${diagram}`)
      return () => {
       isMounted = false;
     };
-  }, [diagram, renderId]);
+  }, [diagram, renderId, theme]);
 
   const handleDownload = () => {
     if (!svg) return;
@@ -124,7 +133,7 @@ ${diagram}`)
           </Dialog>
         </div>
       </CardHeader>
-      <CardContent className="flex items-center justify-center min-h-[300px] bg-card overflow-auto">
+      <CardContent className="flex items-center justify-center min-h-[300px] bg-card overflow-auto p-4">
         {renderDiagram()}
       </CardContent>
     </Card>

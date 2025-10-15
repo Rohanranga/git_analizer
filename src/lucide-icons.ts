@@ -32,4 +32,8 @@ export {
   RefreshCw,
   MessageSquare,
   HelpCircle,
+  ShieldAlert,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
 } from 'lucide-react';
