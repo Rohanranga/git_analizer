@@ -40,11 +40,11 @@ const explainCodePrompt = ai.definePrompt({
   name: 'explainCodePrompt',
   input: {schema: ExplainCodeInputSchema},
   output: {schema: ExplainCodeOutputSchema},
-  prompt: `You are an expert at analyzing and explaining code.
+  prompt: `You are an expert software architect specializing in code analysis and documentation.
 
   Based on the provided repository content, provide a detailed, file-by-file explanation of the code's logic and its functions.
-  For each file, describe its overall purpose. Then, for each function, class, or component within the file, explain what it does.
-  Use markdown for formatting. Be as detailed and comprehensive as possible.
+  For each file, describe its overall purpose and its role within the project. Then, for each significant function, class, or component within the file, explain its specific purpose, parameters, return values, and core logic.
+  Use markdown for clear formatting, including headings for each file. Be as detailed and comprehensive as possible to give a full and complete understanding of the codebase.
 
   Repository Content:
   \`\`\`
