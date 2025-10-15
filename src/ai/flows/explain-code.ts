@@ -42,8 +42,9 @@ const explainCodePrompt = ai.definePrompt({
   output: {schema: ExplainCodeOutputSchema},
   prompt: `You are an expert at analyzing and explaining code.
 
-  Based on the provided repository content, provide a detailed explanation of the code's logic and its functions.
-  Break down the key components and describe what each part of the code does. Explain every function, library, and the overall logic in detail. Use markdown for formatting.
+  Based on the provided repository content, provide a detailed, file-by-file explanation of the code's logic and its functions.
+  For each file, describe its overall purpose. Then, for each function, class, or component within the file, explain what it does.
+  Use markdown for formatting. Be as detailed and comprehensive as possible.
 
   Repository Content:
   \`\`\`
