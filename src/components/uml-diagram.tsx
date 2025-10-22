@@ -4,25 +4,10 @@ import React, { useEffect, useState } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
-import { Share2, Download, Expand } from 'lucide-react';
+import { Share2, Download, Expand, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
-
-mermaid.initialize({
-  startOnLoad: false,
-  theme: 'base',
-  themeVariables: {
-    background: '#ffffff',
-    primaryColor: '#F0F0F0',
-    primaryTextColor: '#333',
-    primaryBorderColor: '#888',
-    lineColor: '#555',
-    textColor: '#333',
-    mainBkg: '#F0F0F0',
-    errorBkgColor: '#fef2f2',
-    errorTextColor: '#b91c1c',
-  },
-});
+import { useTheme } from 'next-themes';
 
 interface UmlDiagramProps {
   diagram: string;
@@ -32,41 +17,59 @@ export function UmlDiagram({ diagram }: UmlDiagramProps) {
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renderId] = useState(() => `mermaid-graph-${Math.random().toString(36).substring(7)}`);
+  const { theme } = useTheme();
 
   useEffect(() => {
     let isMounted = true;
-    if (diagram) {
+
+    const renderMermaid = async () => {
+      if (!diagram) {
+        setError("No diagram provided.");
+        return;
+      }
+      
+      const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'loose',
+        theme: isDark ? 'dark' : 'base',
+        themeVariables: {
+          background: isDark ? '#202020' : '#ffffff',
+          primaryColor: isDark ? '#383838' : '#F0F0F0',
+          primaryTextColor: isDark ? '#f9f9f9' : '#333',
+          primaryBorderColor: isDark ? '#555' : '#888',
+          lineColor: isDark ? '#a9a9a9' : '#555',
+          textColor: isDark ? '#f9f9f9' : '#333',
+          mainBkg: isDark ? '#202020' : '#F0F0F0',
+          errorBkgColor: isDark ? '#5A2020' : '#fef2f2',
+          errorTextColor: isDark ? '#F9C0C0' : '#b91c1c',
+        },
+      });
+
       setError(null);
       setSvg(null);
+
       try {
-        // Validate syntax before rendering
-        mermaid.parse(diagram);
-        mermaid
-          .render(renderId, `%%{init: {'securityLevel': 'loose'}}%%
-${diagram}`)
-          .then(({ svg }) => {
-            if(isMounted) {
-              setSvg(svg);
-            }
-          })
-          .catch(err => {
-              if(isMounted) {
-                  console.error('Mermaid rendering error:', err);
-                  setError('Could not render the UML diagram. The generated syntax might be invalid.');
-              }
-          });
+        const { svg: renderedSvg } = await mermaid.render(renderId, diagram);
+        if (isMounted) {
+          setSvg(renderedSvg);
+        }
       } catch (err: any) {
-        if(isMounted) {
-          console.error('Mermaid parsing error:', err);
-          setError(`Could not render the UML diagram. Invalid syntax: ${err.message}`);
+        if (isMounted) {
+          console.error('Mermaid render error:', err.message);
+          console.error('Problematic diagram syntax:', diagram);
+          setError('Could not render the UML diagram. The generated syntax is invalid.');
         }
       }
-    }
+    };
+
+    renderMermaid();
 
     return () => {
         isMounted = false;
     }
-  }, [diagram, renderId]);
+  }, [diagram, renderId, theme]);
 
   const handleDownload = () => {
     if (!svg) return;
@@ -83,7 +86,12 @@ ${diagram}`)
 
   const renderDiagram = (isFullScreen: boolean = false) => {
     if (error) {
-      return <p className="text-destructive text-sm p-4">{error}</p>;
+      return (
+        <div className="flex flex-col items-center justify-center text-destructive text-sm p-4 gap-2">
+            <AlertCircle className="size-8" />
+            <p>{error}</p>
+        </div>
+      );
     }
     if (!svg) {
       return <Skeleton className="w-full h-full min-h-[300px]" />;

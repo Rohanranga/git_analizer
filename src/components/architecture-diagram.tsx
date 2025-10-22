@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
-import { Network, Download, Expand } from 'lucide-react';
+import { Network, Download, Expand, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { useTheme } from 'next-themes';
@@ -23,13 +23,19 @@ export function ArchitectureDiagram({ diagram }: ArchitectureDiagramProps) {
   useEffect(() => {
     let isMounted = true;
 
-    const initializeMermaid = () => {
-      const isDark = theme === 'dark';
+    const renderMermaid = async () => {
+      if (!diagram) {
+        setError("No diagram provided.");
+        return;
+      }
+      
+      const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      
       mermaid.initialize({
         startOnLoad: false,
+        securityLevel: 'loose',
         theme: isDark ? 'dark' : 'base',
         themeVariables: {
-            // Base theme variables (light mode)
             background: isDark ? '#202020' : '#ffffff',
             primaryColor: isDark ? '#383838' : '#F0F0F0',
             primaryTextColor: isDark ? '#f9f9f9' : '#333',
@@ -41,35 +47,26 @@ export function ArchitectureDiagram({ diagram }: ArchitectureDiagramProps) {
             errorTextColor: isDark ? '#F9C0C0' : '#b91c1c',
           },
       });
-    }
 
-    if (diagram) {
-      initializeMermaid();
       setError(null);
       setSvg(null);
+
        try {
-        mermaid.parse(diagram);
-        mermaid
-          .render(renderId, `%%{init: {'securityLevel': 'loose'}}%%
-${diagram}`)
-          .then(({ svg }) => {
-            if (isMounted) {
-              setSvg(svg);
-            }
-          })
-          .catch((err) => {
-            if (isMounted) {
-              console.error('Mermaid rendering error:', err);
-              setError('Could not render the architecture diagram. The generated syntax might be invalid.');
-            }
-          });
+        const { svg: renderedSvg } = await mermaid.render(renderId, diagram);
+        if (isMounted) {
+            setSvg(renderedSvg);
+        }
        } catch (err: any) {
         if (isMounted) {
-            console.error('Mermaid parsing error:', err);
-            setError(`Could not render architecture diagram. Invalid syntax: ${err.message}`);
+            console.error('Mermaid render error:', err.message);
+            console.error('Problematic diagram syntax:', diagram);
+            setError('Could not render the architecture diagram. The generated syntax is invalid.');
         }
        }
     }
+    
+    renderMermaid();
+
      return () => {
       isMounted = false;
     };
@@ -90,7 +87,12 @@ ${diagram}`)
 
   const renderDiagram = (isFullScreen: boolean = false) => {
     if (error) {
-      return <p className="text-destructive text-sm p-4">{error}</p>;
+      return (
+        <div className="flex flex-col items-center justify-center text-destructive text-sm p-4 gap-2">
+            <AlertCircle className="size-8" />
+            <p>{error}</p>
+        </div>
+      );
     }
     if (!svg) {
       return <Skeleton className="w-full h-full min-h-[300px]" />;

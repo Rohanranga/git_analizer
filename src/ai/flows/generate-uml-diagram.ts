@@ -48,6 +48,8 @@ const generateUmlDiagramPrompt = ai.definePrompt({
   Focus on the main components, classes, and their relationships.
   The diagram should provide a clear and concise overview of the code's architecture.
 
+  CRITICAL: Ensure all text containing special characters is enclosed in double quotes.
+
   Do not include the \`\`\`mermaid ... \`\`\` wrapper in your response, just the raw Mermaid syntax.
 
   Repository Content:

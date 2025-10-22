@@ -48,6 +48,8 @@ const generateArchitectureDiagramPrompt = ai.definePrompt({
   Focus on the main services, data flow, and key components (e.g., UI, API, Database, Authentication).
   The diagram should provide a clear and concise overview of the application's architecture.
 
+  CRITICAL: Ensure all node text containing special characters (like parentheses, brackets, etc.) is enclosed in double quotes. For example: A["UI (Next.js)"] --> B["API Service"].
+
   Do not include the \`\`\`mermaid ... \`\`\` wrapper in your response, just the raw Mermaid syntax.
 
   Repository Content:
